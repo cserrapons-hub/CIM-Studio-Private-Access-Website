@@ -1,0 +1,17 @@
+/* Estilos compartidos por las páginas editoriales de CIM Studio. */
+.cim-copy{font-size:12px;line-height:1.9;font-weight:400}
+.cim-small{font-size:11px;line-height:1.7;font-weight:400}
+.cim-secondary,p.cim-secondary{color:var(--muted)}
+.cim-heading-small{font:normal 13px/1.15 var(--serif);color:var(--ink)}
+.cim-emphasis{font-weight:500}
+.cim-section-rule{border-top:1px solid var(--line)}
+.cim-inline-link{text-decoration:underline;text-decoration-color:#c6c3ba;text-underline-offset:4px}
+.cim-inline-link:hover{color:var(--ink)}
+.primary.cim-action{text-align:center;text-decoration:none;font-weight:400}
+.primary.cim-action::after{content:"";flex:0 0 12px;width:12px;height:12px;background:currentColor;opacity:0;pointer-events:none;transition:opacity 220ms ease;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' d='m3 13 10-10M4 3h9v9'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(hover:hover){.primary.cim-action:hover::after{opacity:1}}
+.primary.cim-action:focus-visible::after,.primary.cim-action:active::after{opacity:1}
+.primary.cim-action:active::after{transition-duration:0s}
+.primary.cim-action:disabled{background:var(--ink);color:var(--paper)}
+.primary.cim-action:disabled::after{opacity:0}
+@media(prefers-reduced-motion:reduce){.primary.cim-action::after{transition:none}}

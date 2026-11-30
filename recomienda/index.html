@@ -9,6 +9,7 @@
 <title>Recomienda CIM Studio</title>
 <link rel="icon" href="/assets/favicon.png">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/cim-editorial.css">
 <link rel="stylesheet" href="/recomienda/editorial.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="/recomienda/recomienda.js" defer></script>
@@ -18,7 +19,7 @@
 <header class="landing-header">
   <a href="/" aria-label="CIM Studio, inicio"><img class="landing-logo" src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a>
 </header>
-<main>
+<main class="cim-copy">
   <section class="product layout">
     <div class="product-copy">
       <h1>Te presentamos nuestro primer producto.</h1>
@@ -27,73 +28,73 @@
       <p>Formará parte de nuestro catálogo para hoteles boutique, presentado como un souvenir de lujo.</p>
       <div id="launch-copy" hidden>
         <p>Su precio rondará los 60 €.</p>
-        <p><strong>Hoy queremos ofrecértelo a ti por mucho menos.</strong></p>
+        <p><strong class="cim-emphasis">Hoy queremos ofrecértelo a ti por mucho menos.</strong></p>
       </div>
       <p id="invited-cta" hidden><a href="#suscripcion">Me han recomendado CIM Studio</a></p>
     </div>
     <div class="product-visual">
       <img src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Caja regalo CIM Studio abierta con dos tazitas artesanales de cerámica">
-      <a class="landing-button primary" id="product-cta" href="/cajita/">Ver la caja regalo</a>
+      <a class="primary cim-action" id="product-cta" href="/cajita/">Ver la caja regalo</a>
     </div>
   </section>
-  <section class="referral-invitation layout" aria-labelledby="invitation-title">
+  <section class="referral-invitation layout cim-section-rule" aria-labelledby="invitation-title">
     <h2 id="invitation-title">¿Quieres conseguirla por aún menos?</h2>
     <p>Recomienda CIM Studio a otros profesionales y conseguid ambos 5 € de descuento.</p>
-    <a class="landing-button primary" href="#mi-enlace">QUIERO RECOMENDAR CIM STUDIO</a>
+    <a class="primary cim-action" href="#mi-enlace">QUIERO RECOMENDAR CIM STUDIO</a>
   </section>
-  <section class="tone" aria-labelledby="steps-title">
+  <section class="cim-section-rule" aria-labelledby="steps-title">
     <div class="layout">
       <h2 id="steps-title">¿Cómo funciona?</h2>
       <ol class="steps">
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 7l3-3a4 4 0 016 6l-3 3m-2 4-3 3a4 4 0 01-6-6l3-3m1 4 6-6"/></svg>
-          <h3>01. Comparte</h3><p>Envía tu enlace personal a otros profesionales.</p>
+          <h3 class="cim-heading-small">01. Comparte</h3><p>Envía tu enlace personal a otros profesionales.</p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="m3 6 9 7 9-7"/></svg>
-          <h3>02. Invita</h3><p>Ellos se suscriben y confirman su correo.</p>
+          <h3 class="cim-heading-small">02. Invita</h3><p>Ellos se suscriben y confirman su correo.</p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11h18v4H3zm2 4h14v7H5zm7-4v11m0-11C9 11 5 9 6 6c1-3 5-1 6 5Zm0 0c3 0 7-2 6-5-1-3-5-1-6 5Z"/></svg>
-          <h3>03. Gana</h3><p>Recibís 5 € de descuento cada uno.</p>
+          <h3 class="cim-heading-small">03. Gana</h3><p>Recibís 5 € de descuento cada uno.</p>
         </li>
       </ol>
     </div>
   </section>
-  <section class="savings layout" aria-labelledby="savings-title">
+  <section class="savings layout cim-section-rule" aria-labelledby="savings-title">
     <h2 id="savings-title">Cuanto más compartes, menos pagas.</h2>
     <ul class="price-grid">
-      <li><h3>1 recomendación</h3><p class="discount">−5 €</p><p class="final-price" data-coupons="1" hidden>Precio final <strong></strong></p></li>
-      <li><h3>2 recomendaciones</h3><p class="discount">−10 €</p><p class="final-price" data-coupons="2" hidden>Precio final <strong></strong></p></li>
-      <li><h3>3 recomendaciones</h3><p class="discount">−15 €</p><p class="final-price" data-coupons="3" hidden>Precio final <strong></strong></p></li>
+      <li><h3 class="cim-heading-small">1 recomendación</h3><p class="discount cim-copy">−5 €</p><p class="final-price cim-small" data-coupons="1" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
+      <li><h3 class="cim-heading-small">2 recomendaciones</h3><p class="discount cim-copy">−10 €</p><p class="final-price cim-small" data-coupons="2" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
+      <li><h3 class="cim-heading-small">3 recomendaciones</h3><p class="discount cim-copy">−15 €</p><p class="final-price cim-small" data-coupons="3" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
     </ul>
-    <p id="price-note">Los cupones se aplican al precio del producto. Envío no incluido.</p>
+    <p id="price-note" class="cim-small cim-secondary">Los cupones se aplican al precio del producto. Envío no incluido.</p>
   </section>
-  <section class="tone" id="mi-enlace" aria-labelledby="referrer-title">
+  <section class="cim-section-rule" id="mi-enlace" aria-labelledby="referrer-title">
     <div class="layout panel">
       <h2 id="referrer-title">Empieza a compartir.</h2>
       <p>Introduce tu correo electrónico y consigue tu enlace personal.</p>
       <form id="referral-form">
         <label for="referral-email" class="visually-hidden">Tu correo electrónico</label>
         <input type="email" id="referral-email" required maxlength="254" autocomplete="email" placeholder="Tu correo electrónico">
-        <button class="landing-button primary" id="referral-submit" type="submit" disabled>OBTENER MI ENLACE PERSONAL</button>
+        <button class="primary cim-action" id="referral-submit" type="submit" disabled>OBTENER MI ENLACE PERSONAL</button>
         <div id="referral-challenge"></div>
         <p class="feedback status" id="referral-feedback" role="status" aria-live="polite"></p>
       </form>
-      <p><a id="consult-referrals" href="#referral-email">Consultar mis recomendaciones y descuentos</a></p>
-      <p id="access-help" hidden>Solicita tu enlace privado con el mismo correo para consultar tu saldo.</p>
-      <div id="dashboard" hidden>
-        <h3>Tu enlace personal</h3>
+      <p><a id="consult-referrals" class="cim-inline-link cim-secondary" href="#referral-email">Consultar mis recomendaciones y descuentos</a></p>
+      <p id="access-help" class="cim-small cim-secondary" hidden>Solicita tu enlace privado con el mismo correo para consultar tu saldo.</p>
+      <div id="dashboard" class="cim-section-rule" hidden>
+        <h3 class="cim-heading-small">Tu enlace personal</h3>
         <p><a id="personal-link" href="#"></a></p>
-        <button class="landing-button primary" type="button" id="copy-link">Copiar enlace</button>
-        <a id="personal-whatsapp" class="landing-button primary" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+        <button class="primary cim-action" type="button" id="copy-link">Copiar enlace</button>
+        <a id="personal-whatsapp" class="primary cim-action" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
         <p id="referral-stats" aria-live="polite"></p>
         <p><a id="shop-link" href="/cajita/">Ver la cajita y aplicar mis descuentos</a></p>
-        <p>Solo cuentan las nuevas suscripciones profesionales confirmadas.</p>
+        <p class="cim-small cim-secondary">Solo cuentan las nuevas suscripciones profesionales confirmadas.</p>
       </div>
     </div>
   </section>
-  <section class="layout panel" id="suscripcion" aria-labelledby="signup-title">
+  <section class="layout panel cim-section-rule" id="suscripcion" aria-labelledby="signup-title">
     <h2 id="signup-title">Descubre nuestra colección privada.</h2>
     <p>Suscríbete para recibir novedades de CIM Studio. Confirma tu correo cuando recibas el mensaje.</p>
     <form id="signup-form" novalidate>
@@ -106,18 +107,18 @@
       <input type="text" name="website" tabindex="-1" autocomplete="off" class="honeypot" aria-hidden="true">
       <label class="consent"><input type="checkbox" name="consent" required> <span>Acepto recibir novedades de la colección por email y he leído la <a href="/" target="_blank" rel="noopener">política de privacidad (apartado «Privacidad» de la página principal)</a>.</span></label>
       <div id="challenge"></div>
-      <button class="landing-button primary" type="submit" id="submit" disabled>Solicitar acceso</button>
+      <button class="primary cim-action" type="submit" id="submit" disabled>Solicitar acceso</button>
       <p class="feedback status" id="feedback" role="status" aria-live="polite"></p>
     </form>
   </section>
 </main>
-<footer class="landing-footer layout">
+<footer class="landing-footer layout cim-section-rule cim-secondary">
   <details>
     <summary>Preguntas frecuentes y condiciones</summary>
     <dl>
-      <dt>¿Cuándo recibimos el descuento?</dt><dd>Una vez confirmada una nueva suscripción profesional atribuida a tu enlace o correo.</dd>
-      <dt>¿Cuántos cupones puedo usar?</dt><dd>Hasta tres cupones de 5 € por caja, aplicados al producto. Puedes guardar el resto para otras cajas y seguir usándolos en 2027.</dd>
-      <dt>¿Cuánto cuesta la entrega?</dt><dd>La recogida en el taller de Sa Pobla es gratuita. El envío a Mallorca, resto de Baleares y Península cuesta 15,40 € IVA incluido por caja y se suma después del descuento.</dd>
+      <dt class="cim-emphasis">¿Cuándo recibimos el descuento?</dt><dd>Una vez confirmada una nueva suscripción profesional atribuida a tu enlace o correo.</dd>
+      <dt class="cim-emphasis">¿Cuántos cupones puedo usar?</dt><dd>Hasta tres cupones de 5 € por caja, aplicados al producto. Puedes guardar el resto para otras cajas y seguir usándolos en 2027.</dd>
+      <dt class="cim-emphasis">¿Cuánto cuesta la entrega?</dt><dd>La recogida en el taller de Sa Pobla es gratuita. El envío a Mallorca, resto de Baleares y Península cuesta 15,40 € IVA incluido por caja y se suma después del descuento.</dd>
     </dl>
   </details>
   <nav aria-label="Información legal">
