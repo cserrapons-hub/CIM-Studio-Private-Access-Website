@@ -28,7 +28,9 @@ html:has(.referral-landing) { scroll-behavior: smooth; }
 .referral-landing .final-price { margin-top: 10px; }
 .referral-landing .panel { max-width: 840px; }
 .referral-landing #signup-form { max-width: 580px; margin-inline: auto; }
-#suscripcion > h2, #suscripcion > p { text-align: center; }
+#suscripcion > h1, #suscripcion > p { text-align: center; }
+html:not(.referral-invite) #suscripcion,
+.referral-invite .referral-overview { display: none; }
 .referral-landing input[type=email] {
   min-width: 0;
 }

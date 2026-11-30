@@ -13,14 +13,14 @@
 <link rel="stylesheet" href="/recomienda/editorial.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="/recomienda/recomienda.js" defer></script>
-<script src="/recomienda/editorial.js" defer></script>
+<script src="/recomienda/editorial.js"></script>
 </head>
 <body class="referral-landing">
-<header class="landing-header">
+<header class="landing-header referral-overview">
   <a href="/" aria-label="CIM Studio, inicio"><img class="landing-logo" src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a>
 </header>
 <main class="cim-copy">
-  <section class="product layout">
+  <section class="product layout referral-overview">
     <div class="product-copy">
       <h1>Te presentamos nuestro primer producto.</h1>
       <p class="product-lead">Y, curiosamente, no es una lámpara.</p>
@@ -30,19 +30,18 @@
         <p>Su precio rondará los 60 €.</p>
         <p><strong class="cim-emphasis">Hoy queremos ofrecértelo a ti por mucho menos.</strong></p>
       </div>
-      <p id="invited-cta" hidden><a href="#suscripcion">Me han recomendado CIM Studio</a></p>
     </div>
     <div class="product-visual">
       <img src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Caja regalo CIM Studio abierta con dos tazitas artesanales de cerámica">
       <a class="primary cim-action" id="product-cta" href="/cajita/">Ver la caja regalo</a>
     </div>
   </section>
-  <section class="referral-invitation layout cim-section-rule" aria-labelledby="invitation-title">
+  <section class="referral-invitation layout cim-section-rule referral-overview" aria-labelledby="invitation-title">
     <h2 id="invitation-title">¿Quieres conseguirla por aún menos?</h2>
     <p>Recomienda CIM Studio a otros profesionales y conseguid ambos 5 € de descuento.</p>
     <a class="primary cim-action" href="#mi-enlace">QUIERO RECOMENDAR CIM STUDIO</a>
   </section>
-  <section class="cim-section-rule" aria-labelledby="steps-title">
+  <section class="cim-section-rule referral-overview" aria-labelledby="steps-title">
     <div class="layout">
       <h2 id="steps-title">¿Cómo funciona?</h2>
       <ol class="steps">
@@ -61,7 +60,7 @@
       </ol>
     </div>
   </section>
-  <section class="savings layout cim-section-rule" aria-labelledby="savings-title">
+  <section class="savings layout cim-section-rule referral-overview" aria-labelledby="savings-title">
     <h2 id="savings-title">Cuanto más compartes, menos pagas.</h2>
     <ul class="price-grid">
       <li><h3 class="cim-heading-small">1 recomendación</h3><p class="discount cim-copy">−5 €</p><p class="final-price cim-small" data-coupons="1" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
@@ -70,7 +69,7 @@
     </ul>
     <p id="price-note" class="cim-small cim-secondary">Los cupones se aplican al precio del producto. Envío no incluido.</p>
   </section>
-  <section class="cim-section-rule" id="mi-enlace" aria-labelledby="referrer-title">
+  <section class="cim-section-rule referral-overview" id="mi-enlace" aria-labelledby="referrer-title">
     <div class="layout panel">
       <h2 id="referrer-title">Empieza a compartir.</h2>
       <p>Introduce tu correo electrónico y consigue tu enlace personal.</p>
@@ -94,13 +93,13 @@
       </div>
     </div>
   </section>
-  <section class="layout panel cim-section-rule" id="suscripcion" aria-labelledby="signup-title">
-    <h2 id="signup-title">Descubre nuestra colección privada.</h2>
+  <section class="layout panel" id="suscripcion" aria-labelledby="signup-title">
+    <h1 id="signup-title">Accede a nuestra lista de correo.</h1>
     <p>Suscríbete para recibir novedades de CIM Studio. Confirma tu correo cuando recibas el mensaje.</p>
     <form id="signup-form" novalidate>
       <label for="email">Correo electrónico profesional</label>
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="tu@estudio.com">
-      <div id="referrer-field" hidden>
+      <div id="referrer-field">
         <label for="referrer-email">Correo de quien te recomendó CIM Studio (opcional)</label>
         <input id="referrer-email" name="referrerEmail" type="email" maxlength="254">
       </div>

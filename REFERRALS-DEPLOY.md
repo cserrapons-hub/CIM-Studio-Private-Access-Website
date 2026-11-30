@@ -43,6 +43,12 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 - Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 15,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
 - A 390 píxeles, el desglose de envío de la cajita mostró 55,40 € sin desplazamiento horizontal. En escritorio se completó el pago en Stripe Sandbox.
 - La regresión local cubre expiración firmada, liberación de la reserva, deduplicación de cupones y recuperación de un fallo parcial de Resend sin repetir el correo aceptado.
+## Enlace personal y panel privado
+
+- La vista general de `/recomienda/` contiene el formulario para pedir el enlace personal. Resend envía en texto plano la URL para compartir (`?r=…`). El enlace público no concede acceso al panel privado.
+- El enlace «Consultar mis recomendaciones y descuentos» permite pedir un correo separado con acceso privado (`#acceso=…`). Los enlaces privados ya emitidos conservan su vencimiento original.
+- La visita con `?r=…` muestra el formulario de suscripción y el pie de página. Con el segundo campo vacío se usa el código del enlace. Si el visitante escribe expresamente un correo de recomendador, se atribuye por ese correo. La atribución se registra como pendiente hasta la confirmación en GetResponse.
+
 ## Caché de la landing
 
 Antes del versionado, el HTML de Recomienda se revalidaba, pero sus hojas de estilo y scripts se publicaban siempre en las mismas URL. Cloudflare entregaba esos recursos con `Cache-Control: public, max-age=14400, must-revalidate`. Una copia fresca podía reutilizarse durante cuatro horas, incluso al visitar el HTML con otra combinación de UTM, porque los recursos seguían teniendo las mismas URL. La página podía combinar HTML actualizado con estilos de una publicación anterior.

@@ -18,8 +18,48 @@ async function challenge(request,env,token,action){if(typeof token!=='string'||t
 export async function throttle(request,env,purpose){const ip=request.headers.get('CF-Connecting-IP');if(!ip)throw new Rejection('unavailable',503);const bucket=Math.floor(Date.now()/3600000),key=await digest(env,'rate',purpose+':'+ip+':'+bucket);const row=await database(env).prepare('INSERT INTO form_rate_limits(id,count,expires_at) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count').bind(key,(bucket+1)*3600000).first();if(row.count>5)throw new Rejection('rate',429)}
 async function encrypt(env,value,context){const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(env.NEWSLETTER_DATA_KEY),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(context)},key,new TextEncoder().encode(value));return btoa(String.fromCharCode(...iv))+'.'+btoa(String.fromCharCode(...new Uint8Array(data)))}
 async function decrypt(env,value,context){const [a,b]=value.split('.'),key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(env.NEWSLETTER_DATA_KEY),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);const iv=Uint8Array.from(atob(a),c=>c.charCodeAt(0)),cipher=Uint8Array.from(atob(b),c=>c.charCodeAt(0));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(context)},key,cipher))}
-async function mail(env,to,link){const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:'Tu enlace personal para recomendar CIM Studio',text:'Gracias por ayudar a dar a conocer CIM Studio. Accede a tu enlace personal desde aquí:\\n\\n'+link+'\\n\\nSi no lo has solicitado, ignora este mensaje.\\n\\nMagda y Cati'}),signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Rejection('unavailable',503);await r.body?.cancel()}
-export async function handleReferralLink(request,env){try{if(request.method!=='POST')return json({error:'method'},405);if(!enabled(env))return json({error:'unavailable'},503);const preview=referralTest(env),origin=preview?.origin??ORIGIN;checkOrigin(request,origin);const data=await readJson(request);if(!validEmail(data.email)||data.website)throw new Rejection('invalid');if(preview&&!preview.emails.has(email(data.email)))throw new Rejection('invalid',403);await throttle(request,env,'link');await challenge(request,env,data.token,'referral');const normalized=email(data.email),owner=await digest(env,'owner',normalized),db=database(env);let row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first();const referralCode=row?.code||random(12);if(!row){await db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)').bind(owner,referralCode,await encrypt(env,normalized,owner),now()).run();row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first()}const token=random(24),tokenHash=await digest(env,'token',token);await db.prepare('INSERT INTO referral_access(token_hash,owner_hash,expires_at,created_at) VALUES(?,?,?,?)').bind(tokenHash,owner,Date.now()+7*86400000,now()).run();await mail(env,normalized,origin+'/recomienda/#acceso='+token);return json({ok:true,message:'Si la dirección es válida, recibirás un enlace por correo.'},202)}catch(e){return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503)}}
+async function mail(env,to,subject,text){
+ const response=await fetch('https://api.resend.com/emails',{
+  method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
+  body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject,text}),signal:AbortSignal.timeout(12000)
+ });
+ if(!response.ok)throw new Rejection('unavailable',503);
+ await response.body?.cancel();
+}
+
+export async function handleReferralLink(request,env){
+ try{
+  if(request.method!=='POST')return json({error:'method'},405);
+  if(!enabled(env))return json({error:'unavailable'},503);
+  const preview=referralTest(env),origin=preview?.origin??ORIGIN;
+  checkOrigin(request,origin);
+  const data=await readJson(request);
+  const purpose=data.purpose??'share';
+  if(!validEmail(data.email)||data.website||!['share','dashboard'].includes(purpose))throw new Rejection('invalid');
+  if(preview&&!preview.emails.has(email(data.email)))throw new Rejection('invalid',403);
+  await throttle(request,env,'link');
+  await challenge(request,env,data.token,'referral');
+  const normalized=email(data.email),owner=await digest(env,'owner',normalized),db=database(env);
+  let row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first();
+  if(!row){
+   await db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)').bind(owner,random(12),await encrypt(env,normalized,owner),now()).run();
+   row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first();
+  }
+  if(purpose==='dashboard'){
+   const token=random(24),tokenHash=await digest(env,'token',token);
+   await db.prepare('INSERT INTO referral_access(token_hash,owner_hash,expires_at,created_at) VALUES(?,?,?,?)').bind(tokenHash,owner,Date.now()+7*86400000,now()).run();
+   await mail(env,normalized,'Tu acceso privado a las recomendaciones de CIM Studio',
+    'Consulta tus recomendaciones y descuentos desde este enlace privado:\n\n'+origin+'/recomienda/#acceso='+token+'\n\nSi no lo has solicitado, ignora este mensaje.');
+  }else{
+   const link=origin+'/recomienda/?r='+row.code;
+   await mail(env,normalized,'Tu enlace personal para recomendar CIM Studio',
+    'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+link+'\n\nCompartelo con tus amigos.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.');
+  }
+  return json({ok:true,message:'Si la dirección es válida, recibirás un enlace por correo.'},202);
+ }catch(e){
+  return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503);
+ }
+}
 export async function ownerForToken(env,token){if(!tokenOk(token))throw new Rejection('invalid');const tokenHash=await digest(env,'token',token),row=await database(env).prepare('SELECT owner_hash FROM referral_access WHERE token_hash=? AND expires_at>?').bind(tokenHash,Date.now()).first();if(!row)throw new Rejection('invalid',403);return row.owner_hash}
 async function verifiedSubscriber(env,item){
  const address=await decrypt(env,item.email_cipher,item.subject_hash);

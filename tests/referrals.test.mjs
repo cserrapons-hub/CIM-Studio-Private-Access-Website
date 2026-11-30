@@ -132,9 +132,16 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.equal(blocked.status,403);
  }
  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:owner,token:token('referral')}),env)).status,202);
- const access=mail[0].text.match(/#acceso=([a-f0-9]{48})/)[1];
+ const referralCode=rows('referral_owners')[0].code;
+ const personalUrl=origin+'/recomienda/?r='+referralCode;
+ assert.deepEqual(mail[0],{from:env.MAIL_FROM,to:[owner],subject:'Tu enlace personal para recomendar CIM Studio',text:
+  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con tus amigos.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.'});
+ assert.equal(rows('referral_access').length,0);
+ assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:owner,token:token('referral'),purpose:'dashboard'}),env)).status,202);
+ const access=mail[1].text.match(/#acceso=([a-f0-9]{48})/)[1];
  const dashboard=()=>handleReferralDashboard(new Request(origin+'/api/referrals/dashboard',{headers:{'X-Referral-Access':access}}),env);
  const {url}=await (await dashboard()).json();
+ assert.equal(url,personalUrl);
  for(const [email,attribution] of [[referred,{referralCode:new URL(url).searchParams.get('r')}],[other,{referrerEmail:owner}]]){
   const signup=await handlePublicNewsletter(post(origin,'/api/subscribe',{
    ...s.data,email,subscriberType:'profesional',token:token('subscribe'),requestId:crypto.randomUUID(),...attribution,
@@ -143,15 +150,19 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  }
  await reconcileReferrals(env);
  assert.equal(rows('referral_coupons').length,0);
- assert.equal(mail.length,1);
+ assert.equal(mail.length,2);
  confirmed.add(referred);
+ s.forms.sqlite.exec('UPDATE referral_poll SET next_at=0');
+ await reconcileReferrals(env);
+ assert.equal(rows('referral_coupons').length,2);
+ assert.equal(mail.length,4);
  confirmed.add(other);
  s.forms.sqlite.exec('UPDATE referral_poll SET next_at=0');
  await reconcileReferrals(env);
  await reconcileReferrals(env);
  assert.equal(rows('referral_coupons').length,4);
  assert.equal(rows('referral_coupon_delivery').length,4);
- assert.equal(mail.length,5);
+ assert.equal(mail.length,6);
  assert.equal((await (await dashboard()).json()).availableCoupons,2);
 
  const {price,shipping}=await (await handleCajita(new Request(shop+'/api/cajita/checkout'),env)).json();
