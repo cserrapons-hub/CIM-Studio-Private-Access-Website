@@ -17,3 +17,9 @@
 - Reutiliza `.primary` para las acciones principales y `.cim-action` para el mismo tratamiento con flecha en enlaces y botones de contenido. Montserrat a 10 px y peso 400, interletraje de 0,8 px, borde de 1 px, altura mínima de 46 px y relleno de 17 × 28 px en escritorio y 15 × 23 px hasta 1100 px. Mantén inversión al pasar el cursor, al enfocar o pulsar, y respeta la preferencia de movimiento reducido.
 - Reutiliza los estilos nativos compartidos de formularios. Campos de 12 px y peso 500, etiquetas de 10 px y peso 400, fondo transparente, borde inferior de 1 px `#aaa89e` y placeholder `#6b6c65`. Conserva el contorno de foco original. Usa líneas de `currentColor` para los iconos y `.cim-section-rule` para los separadores.
 - Antes de publicar cambios visuales, compara estilos calculados y capturas de escritorio y móvil contra la portada. Comprueba también los formularios, mensajes y paneles privados afectados.
+
+## Caché y publicación de Recomienda
+
+- El HTML de `/recomienda/` debe revalidarse en cada visita, también con UTM. Los enlaces privados con `acceso` y las API mantienen `no-store`.
+- Ejecuta el build completo. `scripts/version-referral-assets.mjs` genera los nombres públicos de CSS y JavaScript local a partir de su contenido y actualiza el HTML. Conserva los nombres versionados de las fuentes y la política inmutable de los recursos con huella.
+- Comprueba en producción las cabeceras y los nombres publicados con URL limpia y UTM. Prueba una recarga normal en un perfil que ya haya visitado la página, con la caché habilitada. Si Cloudflare entrega HTML antiguo tras un despliegue, purga solo las variantes de HTML afectadas y repite la comprobación.
