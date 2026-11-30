@@ -18,7 +18,7 @@ retry.textContent='Reintentar verificación';
 retry.hidden=true;
 security.append(verificationStatus,retry);
 
-let settings=null,widget=null,token='',requestId=null,deadline,attempt=0,submitting=false;
+let settings=null,widget=null,token='',requestId=null,slowNotice,deadline,attempt=0,submitting=false;
 const say=(element,message)=>{element.textContent=message};
 const sync=()=>{activeButton.disabled=submitting||!token||!activeForm.checkValidity()};
 activeForm.addEventListener('input',sync);
@@ -52,9 +52,17 @@ function loadTurnstile(reload){
  });
 }
 
-function watchVerification(){
+function clearVerificationTimers(){
+ clearTimeout(slowNotice);
  clearTimeout(deadline);
+}
+
+function watchVerification(){
+ clearVerificationTimers();
  performance.mark('cim-turnstile-wait');
+ slowNotice=setTimeout(()=>{
+  if(!token)verification('La verificación está tardando más de lo habitual. Puedes volver a intentarlo.',true);
+ },15000);
  deadline=setTimeout(()=>{
   if(token)return;
   ++attempt;
@@ -62,8 +70,8 @@ function watchVerification(){
    try{window.turnstile.remove(widget);}catch{}
    widget=null;
   }
-  verification('La verificación está tardando más de lo habitual. Puedes volver a intentarlo.',true);
- },15000);
+  verification('Se agotó el tiempo de la verificación. Vuelve a intentarlo.',true);
+ },45000);
 }
 
 function resetVerification(){
@@ -73,7 +81,7 @@ function resetVerification(){
  watchVerification();
  try{window.turnstile.reset(widget);}
  catch{
-  clearTimeout(deadline);
+  clearVerificationTimers();
   verification('No hemos podido reiniciar la verificación.',true);
  }
 }
@@ -81,7 +89,7 @@ function resetVerification(){
 async function setup(reload=false){
  const current=++attempt;
  token='';
- clearTimeout(deadline);
+ clearVerificationTimers();
  sync();
  verification();
  try{
@@ -101,7 +109,6 @@ async function setup(reload=false){
   if(widget!==null){turnstile.remove(widget);widget=null;}
   const failed=()=>{
    if(attempt!==current)return;
-   clearTimeout(deadline);
    token='';
    sync();
    verification('No hemos podido completar la verificación de seguridad.',true);
@@ -109,10 +116,9 @@ async function setup(reload=false){
   watchVerification();
   widget=turnstile.render('#'+challengeContainer.id,{
    sitekey:settings.siteKey,action:referralCode?'subscribe':'referral',theme:'light',
-   retry:'never','refresh-timeout':'never',
    callback:proof=>{
     if(attempt!==current)return;
-    clearTimeout(deadline);
+    clearVerificationTimers();
     performance.measure('cim-turnstile-token','cim-turnstile-wait');
     token=proof;
     verification();
@@ -127,7 +133,7 @@ async function setup(reload=false){
    'error-callback':failed,'timeout-callback':failed,'unsupported-callback':failed
   });
  }catch{
-  clearTimeout(deadline);
+  clearVerificationTimers();
   verification('No hemos podido cargar la comprobación de seguridad.',true);
  }
 }
