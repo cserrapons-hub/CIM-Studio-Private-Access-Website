@@ -1,44 +1,31 @@
 html:has(.referral-landing) { scroll-behavior: smooth; }
 .referral-landing main { max-width: none; padding: 0; }
 .referral-landing .layout { width: min(100% - 48px, 1080px); margin-inline: auto; }
-.referral-landing section { padding: 40px 0; border: 0; }
+.referral-landing section { padding: 40px 0; }
 .referral-landing h1,
-.referral-landing h2 { margin: 0 0 14px; font: 400 clamp(30px, 4.4vw, 51px)/1.05 var(--serif); letter-spacing: -.045em; }
-.referral-landing h2 { font-size: clamp(28px, 3.7vw, 42px); }
-.referral-landing h3 { margin: 0 0 6px; font-family: var(--serif); font-size: clamp(16px, 1.5vw, 19px); line-height: 1.45; }
+.referral-landing h2 { margin: 0 0 14px; }
+.referral-landing h3 { margin: 0 0 6px; }
 .referral-landing p { margin: 0 0 14px; }
 .landing-header { text-align: center; padding: 24px 24px 8px; }
 .landing-logo { display: block; width: 108px; height: auto; margin-inline: auto; }
 .referral-landing .product { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 5vw, 65px); align-items: center; }
 .product-copy { max-width: 500px; }
-.referral-landing .product-copy h1 { font-size: clamp(30px, 4vw, 46px); }
-.product-copy p { font-size: 12px; line-height: 1.95; }
 .product-copy .product-lead { margin-bottom: 21px; }
 .product-visual { display: grid; justify-items: center; gap: 16px; }
 .product-visual img { display: block; width: 100%; height: auto; }
-.referral-landing .landing-button {
-  text-align: center;
-  text-decoration: none;
-  font-weight: 400;
-}
-.referral-landing .landing-button:disabled { color: var(--paper); background: var(--ink); }
-.referral-landing .referral-invitation { border-top: 1px solid var(--line); }
-.referral-invitation, .tone, .savings { text-align: center; }
-.tone { background: var(--paper); }
+.referral-invitation, #mi-enlace, .savings, section[aria-labelledby="steps-title"] { text-align: center; }
 .referral-landing .steps,
 .referral-landing .price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; margin: 24px 0 0; }
 .steps li, .price-grid li { padding: 8px clamp(8px, 2vw, 28px); }
 .steps li + li, .price-grid li + li { border-left: 1px solid var(--line); }
 .steps svg { width: 38px; height: 38px; stroke: currentColor; fill: none; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; }
-.steps h3 { font-family: inherit; }
 .steps p { max-width: 220px; margin-inline: auto; }
 .referral-landing .price-grid { border: 1px solid var(--line); margin-bottom: 14px; }
 .price-grid li { padding-block: 15px; }
+.price-grid h3 { overflow-wrap: anywhere; hyphens: auto; }
 .referral-landing .price-grid p { margin: 0; }
-.price-grid .discount, .final-price strong { font-size: clamp(22px, 2.5vw, 32px); line-height: 1.15; font-weight: 400; }
 .final-price strong { display: block; margin-top: 2px; }
-.referral-landing .final-price { margin-top: 10px; font-size: 11px; }
-#price-note { font-size: 11px; }
+.referral-landing .final-price { margin-top: 10px; }
 .referral-landing .panel { max-width: 840px; }
 .referral-landing #signup-form { max-width: 580px; margin-inline: auto; }
 #suscripcion > h2, #suscripcion > p { text-align: center; }
@@ -51,12 +38,10 @@ html:has(.referral-landing) { scroll-behavior: smooth; }
 #referral-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin: 22px auto 10px; align-items: center; }
 #referral-form input { margin: 0; }
 #referral-challenge, #referral-feedback { grid-column: 1 / -1; justify-self: center; }
-.referral-landing .feedback:empty { display: none; }
-#dashboard { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; overflow-wrap: anywhere; }
+#dashboard { margin-top: 24px; padding-top: 24px; overflow-wrap: anywhere; }
 #referral-stats { margin-top: 12px; }
-.referral-landing .landing-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 14px; border-top: 1px solid var(--line); padding: 24px 0 30px; }
+.referral-landing .landing-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 14px; padding: 24px 0 30px; }
 .landing-footer summary { cursor: pointer; text-decoration: underline; }
-.landing-footer dt { font-weight: bold; }
 .landing-footer dd { margin: 0 0 10px; }
 .landing-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
 .landing-footer .landing-logo { width: 82px; }
@@ -69,10 +54,6 @@ html:has(.referral-landing) { scroll-behavior: smooth; }
   .referral-landing .product { gap: 18px; }
   .landing-header .landing-logo { width: 86px; }
   .steps li, .price-grid li { padding-inline: 5px; }
-  .steps h3 { font-size: 14px; }
-  .price-grid h3 { font-size: 11px; overflow-wrap: normal; }
-  .steps p { font-size: 12px; }
   .steps svg { width: 28px; height: 28px; }
 }
-@media (max-width: 350px) { .price-grid h3 { font-size: 10px; } }
 @media (prefers-reduced-motion: reduce) { html:has(.referral-landing) { scroll-behavior: auto; } }
