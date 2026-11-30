@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Descubre la caja regalo de CIM Studio, inspirada en la Serra de Tramuntana, y consigue cupones al recomendar el estudio.">
-<meta name="theme-color" content="#faf7f2">
+<meta name="theme-color" content="#f7f6f4">
 <meta name="referrer" content="no-referrer">
 <title>Recomienda CIM Studio</title>
 <link rel="icon" href="/assets/favicon.png">
-<link rel="stylesheet" href="/recomienda/recomienda.css">
+<link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/recomienda/editorial.css">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="/recomienda/recomienda.js" defer></script>
@@ -33,13 +33,13 @@
     </div>
     <div class="product-visual">
       <img src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Caja regalo CIM Studio abierta con dos tazitas artesanales de cerámica">
-      <a class="landing-button" id="product-cta" href="/cajita/">Ver la caja regalo</a>
+      <a class="landing-button primary" id="product-cta" href="/cajita/">Ver la caja regalo</a>
     </div>
   </section>
-  <section class="invitation layout" aria-labelledby="invitation-title">
+  <section class="referral-invitation layout" aria-labelledby="invitation-title">
     <h2 id="invitation-title">¿Quieres conseguirla por aún menos?</h2>
     <p>Recomienda CIM Studio a otros profesionales y conseguid ambos 5 € de descuento.</p>
-    <a class="landing-button" href="#mi-enlace">QUIERO RECOMENDAR CIM STUDIO</a>
+    <a class="landing-button primary" href="#mi-enlace">QUIERO RECOMENDAR CIM STUDIO</a>
   </section>
   <section class="tone" aria-labelledby="steps-title">
     <div class="layout">
@@ -76,17 +76,17 @@
       <form id="referral-form">
         <label for="referral-email" class="visually-hidden">Tu correo electrónico</label>
         <input type="email" id="referral-email" required maxlength="254" autocomplete="email" placeholder="Tu correo electrónico">
-        <button class="landing-button" id="referral-submit" type="submit" disabled>OBTENER MI ENLACE PERSONAL</button>
+        <button class="landing-button primary" id="referral-submit" type="submit" disabled>OBTENER MI ENLACE PERSONAL</button>
         <div id="referral-challenge"></div>
-        <p class="feedback" id="referral-feedback" role="status" aria-live="polite"></p>
+        <p class="feedback status" id="referral-feedback" role="status" aria-live="polite"></p>
       </form>
       <p><a id="consult-referrals" href="#referral-email">Consultar mis recomendaciones y descuentos</a></p>
       <p id="access-help" hidden>Solicita tu enlace privado con el mismo correo para consultar tu saldo.</p>
       <div id="dashboard" hidden>
         <h3>Tu enlace personal</h3>
         <p><a id="personal-link" href="#"></a></p>
-        <button class="landing-button" type="button" id="copy-link">Copiar enlace</button>
-        <a id="personal-whatsapp" class="landing-button" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+        <button class="landing-button primary" type="button" id="copy-link">Copiar enlace</button>
+        <a id="personal-whatsapp" class="landing-button primary" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
         <p id="referral-stats" aria-live="polite"></p>
         <p><a id="shop-link" href="/cajita/">Ver la cajita y aplicar mis descuentos</a></p>
         <p>Solo cuentan las nuevas suscripciones profesionales confirmadas.</p>
@@ -106,8 +106,8 @@
       <input type="text" name="website" tabindex="-1" autocomplete="off" class="honeypot" aria-hidden="true">
       <label class="consent"><input type="checkbox" name="consent" required> <span>Acepto recibir novedades de la colección por email y he leído la <a href="/" target="_blank" rel="noopener">política de privacidad (apartado «Privacidad» de la página principal)</a>.</span></label>
       <div id="challenge"></div>
-      <button class="landing-button" type="submit" id="submit" disabled>Solicitar acceso</button>
-      <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+      <button class="landing-button primary" type="submit" id="submit" disabled>Solicitar acceso</button>
+      <p class="feedback status" id="feedback" role="status" aria-live="polite"></p>
     </form>
   </section>
 </main>
