@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { onRequest } from '../functions/_middleware.js';
 
-test('built referral HTML uses fingerprinted copies of all local style and script dependencies', () => {
+for (const page of ['recomienda/index.html','recomienda/confirmacion/index.html']) {
+test(`built ${page} uses fingerprinted copies of all local style and script dependencies`, () => {
   const read = path => readFileSync(path);
-  const source = read('recomienda/index.html').toString();
-  const built = read('public/recomienda/index.html').toString();
+  const source = read(page).toString();
+  const built = read('public/' + page).toString();
   const assets = [...source.matchAll(/\b(?:href|src)="(\/(?!\/)[^"?#]+\.(?:css|js))"/g)];
-  assert.ok(assets.length >= 5);
+  assert.ok(assets.length >= 4);
   for (const [, url] of assets) {
     const bytes = read('public' + url);
     const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
@@ -20,6 +21,7 @@ test('built referral HTML uses fingerprinted copies of all local style and scrip
     assert.deepEqual(read('public' + name), bytes);
   }
 });
+}
 
 test('referral navigation revalidates with or without tracking parameters and keeps private links uncacheable', async () => {
   for (const [suffix, expected] of [

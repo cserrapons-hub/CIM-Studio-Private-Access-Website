@@ -28,6 +28,10 @@ html:has(.referral-landing) { scroll-behavior: smooth; }
 .referral-landing .final-price { margin-top: 10px; }
 .referral-landing .panel { max-width: 840px; }
 .referral-landing #signup-form { max-width: 580px; margin-inline: auto; }
+.referral-landing .confirmation-panel { max-width: 620px; padding-block: clamp(44px, 9vw, 96px); text-align: center; }
+.confirmation-envelope { width: 42px; height: 42px; margin-bottom: 24px; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.referral-landing .confirmation-panel h1 { margin-bottom: 28px; }
+.referral-landing .confirmation-note { margin-top: 30px; padding-top: 20px; }
 #suscripcion > h1, #suscripcion > p { text-align: center; }
 html:not(.referral-invite) #suscripcion,
 .referral-invite .referral-overview { display: none; }

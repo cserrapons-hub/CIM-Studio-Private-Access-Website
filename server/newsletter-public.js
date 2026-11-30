@@ -6,7 +6,7 @@ import {recordNewsletterConsent,verifyConsentEvidence} from './getresponse-contr
 import {newsletterPublicReady,newsletterRelease,acceptedNewsletterResponse} from './newsletter-release.js';
 import {prepareNewsletterApi,NEWSLETTER_API_CONTRACT} from './getresponse-api-submission.js';
 import {verifyNewsletter,readGetResponse,NewsletterVerificationError} from './getresponse-newsletter.js';
-import {recordReferralSignup} from './referrals.js';
+import {recordReferralSignup,referralAutomationReady} from './referrals.js';
 import {referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
 const verificationCodes=new Set(['campaign','contacts'].flatMap(prefix=>['request','timeout','network','redirect','http','response','configuration','identity','optin'].map(suffix=>prefix+'_'+suffix)));
@@ -75,9 +75,10 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   step('d1_delivery_claim','delivery_claim_storage');
   const claim=await db.prepare("INSERT OR IGNORE INTO newsletter_html_deliveries(request_id,subject_hash,state,started_at,updated_at,lease_until) VALUES(?,?,'sending',?,?,?) RETURNING request_id").bind(raw.requestId,subject,now.toISOString(),now.toISOString(),Math.floor(now.getTime()/1000)+30).first();
   if(!claim)throw new Rejection('pending',409);owned=raw.requestId;
+  let attributed=false;
   if(data.subscriberType==='profesional'&&(raw.referralCode||raw.referrerEmail)){
    try{
-    await recordReferralSignup(env,{email:data.email,referralCode:raw.referralCode,referrerEmail:raw.referrerEmail,requestId:owned});
+    attributed=await recordReferralSignup(env,{email:data.email,referralCode:raw.referralCode,referrerEmail:raw.referrerEmail,requestId:owned});
    }catch{console.error('referral_attribution_storage');}
   }
   step('d1_api_delivery','api_delivery_storage');
@@ -98,7 +99,7 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   const at=new Date().toISOString(),mac=await hash(env.AUDIT_HASH_SECRET,'newsletter-http-v1:'+JSON.stringify([owned,at,profile.version]));
   await db.prepare('INSERT INTO newsletter_http_receipts(request_id,accepted_at,contract_version,evidence_mac) VALUES(?,?,?,?)').bind(owned,at,profile.version,mac).run();
   // Provider request acceptance is not DOI confirmation and never grants Founders.
-  return json({ok:true,subscription:'confirmation_required'},202);
+  return json({ok:true,subscription:'confirmation_required',...(attributed&&referralAutomationReady(env)?{referralConfirmation:true}:{})},202);
  }catch(error){
   report(error);
   if(owned&&!(error instanceof Rejection)){try{await env.FORMS_DB.prepare("UPDATE newsletter_html_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();await env.FORMS_DB.prepare("UPDATE newsletter_api_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();}catch{}}
