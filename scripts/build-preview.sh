@@ -23,6 +23,7 @@ mkdir -p public/controlled/registrations
 cp controlled/registrations/index.html controlled/registrations/test.css controlled/registrations/test.js public/controlled/registrations/
 mkdir -p public/recomienda public/cajita
 cp recomienda/index.html recomienda/recomienda.css recomienda/recomienda.js public/recomienda/
+cp recomienda/editorial.css recomienda/editorial.js recomienda/caja-regalo.webp public/recomienda/
 cp cajita/index.html cajita/checkout.js public/cajita/
 node scripts/prepare-legal.mjs
 node scripts/prepare-launch.mjs
