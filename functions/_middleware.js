@@ -19,11 +19,13 @@ export async function onRequest({request,env,next}) {
   if(!publicSettings(env,url).siteLive)result.headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
   result.headers.set('X-Content-Type-Options','nosniff');
   const referralPage=['/recomienda','/recomienda/','/recomienda/index.html'].includes(path);
+  const referralConfirmation=['/recomienda/confirmacion','/recomienda/confirmacion/','/recomienda/confirmacion/index.html'].includes(path);
   const privateLink=referralPage||['/cajita','/cajita/'].includes(path);
   result.headers.set('Referrer-Policy',privateTest||privateLink?'no-referrer':'strict-origin-when-cross-origin');
-  if(referralPage){
+  if(referralPage||referralConfirmation){
     result.headers.set('Cache-Control','public, max-age=0, must-revalidate');
   }
+  if(referralConfirmation)result.headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
   if(privateLink&&url.searchParams.has('acceso')){
     result.headers.set('Cache-Control','no-store');
     result.headers.set('X-Robots-Tag','noindex, nofollow, noarchive');

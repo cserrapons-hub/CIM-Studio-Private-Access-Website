@@ -48,6 +48,7 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 - La vista general de `/recomienda/` contiene el formulario para pedir el enlace personal. Resend envía en texto plano la URL para compartir (`?r=…`). El enlace público no concede acceso al panel privado.
 - El enlace «Consultar mis recomendaciones y descuentos» permite pedir un correo separado con acceso privado (`#acceso=…`). Los enlaces privados ya emitidos conservan su vencimiento original.
 - La visita con `?r=…` muestra el formulario de suscripción y el pie de página. Con el segundo campo vacío se usa el código del enlace. Si el visitante escribe expresamente un correo de recomendador, se atribuye por ese correo. La atribución se registra como pendiente hasta la confirmación en GetResponse.
+- La página `/recomienda/confirmacion/` se abre cuando GetResponse acepta una solicitud nueva, se registra una atribución válida y la automatización de cupones está habilitada. El navegador guarda durante 15 minutos un indicador local de esa navegación, sin datos personales. El acceso directo muestra instrucciones genéricas. El doble opt-in y la conciliación siguen siendo necesarios para emitir los dos cupones.
 
 ## Caché de la landing
 

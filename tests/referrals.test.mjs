@@ -147,7 +147,15 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
    ...s.data,email,subscriberType:'profesional',token:token('subscribe'),requestId:crypto.randomUUID(),...attribution,
   }),env,{policy,fetcher});
   assert.equal(signup.status,202);
+  assert.deepEqual(await signup.json(),{ok:true,subscription:'confirmation_required',referralConfirmation:true});
  }
+ const duplicate=await handlePublicNewsletter(post(origin,'/api/subscribe',{
+  ...s.data,email:referred,subscriberType:'profesional',token:token('subscribe'),
+  requestId:crypto.randomUUID(),referralCode,
+ }),env,{policy,fetcher});
+ assert.deepEqual(await duplicate.json(),{ok:true,subscription:'request_recorded'});
+ assert.equal(await recordReferralSignup(env,{email:owner,referralCode,requestId:crypto.randomUUID()}),undefined);
+ assert.equal(await recordReferralSignup(env,{email:owner,referralCode:'f'.repeat(24),requestId:crypto.randomUUID()}),undefined);
  await reconcileReferrals(env);
  assert.equal(rows('referral_coupons').length,0);
  assert.equal(mail.length,2);

@@ -24,6 +24,9 @@ cp controlled/registrations/index.html controlled/registrations/test.css control
 mkdir -p public/recomienda public/cajita
 cp recomienda/index.html recomienda/recomienda.css recomienda/recomienda.js public/recomienda/
 cp recomienda/editorial.css recomienda/editorial.js recomienda/caja-regalo.webp public/recomienda/
+mkdir -p public/recomienda/confirmacion
+cp recomienda/confirmacion/index.html public/recomienda/confirmacion/
+cp recomienda/confirmation.js public/recomienda/
 cp cajita/index.html cajita/checkout.js public/cajita/
 node scripts/prepare-legal.mjs
 node scripts/prepare-launch.mjs
