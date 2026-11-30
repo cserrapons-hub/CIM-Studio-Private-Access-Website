@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/cim-editorial.css">
 <link rel="stylesheet" href="/recomienda/editorial.css">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
+<script id="turnstile-api" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async></script>
 <script src="/recomienda/recomienda.js" defer></script>
 <script src="/recomienda/editorial.js"></script>
 </head>
@@ -77,7 +78,9 @@
         <label for="referral-email" class="visually-hidden">Tu correo electrónico</label>
         <input type="email" id="referral-email" required maxlength="254" autocomplete="email" placeholder="Tu correo electrónico">
         <button class="primary cim-action" id="referral-submit" type="submit" disabled>OBTENER MI ENLACE PERSONAL</button>
-        <div id="referral-challenge"></div>
+        <div id="referral-security">
+          <div id="referral-challenge"></div>
+        </div>
         <p class="feedback status" id="referral-feedback" role="status" aria-live="polite"></p>
       </form>
       <p><a id="consult-referrals" class="cim-inline-link cim-secondary" href="#referral-email">Consultar mis recomendaciones y descuentos</a></p>
@@ -105,7 +108,9 @@
       </div>
       <input type="text" name="website" tabindex="-1" autocomplete="off" class="honeypot" aria-hidden="true">
       <label class="consent"><input type="checkbox" name="consent" required> <span>Acepto recibir novedades de la colección por email y he leído la <a href="/" target="_blank" rel="noopener">política de privacidad (apartado «Privacidad» de la página principal)</a>.</span></label>
-      <div id="challenge"></div>
+      <div id="signup-security">
+        <div id="challenge"></div>
+      </div>
       <button class="primary cim-action" type="submit" id="submit" disabled>Solicitar acceso</button>
       <p class="feedback status" id="feedback" role="status" aria-live="polite"></p>
     </form>
