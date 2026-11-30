@@ -30,3 +30,4 @@ node scripts/prepare-launch.mjs
 node scripts/build-subscription-welcome.mjs
 cp _redirects public/
 node scripts/prepare-editorial.mjs
+node scripts/version-referral-assets.mjs

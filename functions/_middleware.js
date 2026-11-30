@@ -18,8 +18,12 @@ export async function onRequest({request,env,next}) {
   const url=new URL(request.url);
   if(!publicSettings(env,url).siteLive)result.headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
   result.headers.set('X-Content-Type-Options','nosniff');
-  const privateLink=['/recomienda','/recomienda/','/cajita','/cajita/'].includes(path);
+  const referralPage=['/recomienda','/recomienda/','/recomienda/index.html'].includes(path);
+  const privateLink=referralPage||['/cajita','/cajita/'].includes(path);
   result.headers.set('Referrer-Policy',privateTest||privateLink?'no-referrer':'strict-origin-when-cross-origin');
+  if(referralPage){
+    result.headers.set('Cache-Control','public, max-age=0, must-revalidate');
+  }
   if(privateLink&&url.searchParams.has('acceso')){
     result.headers.set('Cache-Control','no-store');
     result.headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
