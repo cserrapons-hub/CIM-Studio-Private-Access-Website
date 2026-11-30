@@ -49,6 +49,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   body:JSON.stringify(data),
  });
  const mail=[],sessions=new Map(),confirmed=new Set(),stripeCalls=[],contactDetails=new Map();
+ let retryCoupon=true,failedCoupon=null;
  let retryOrderConfirmation=preview;
  const fetcher=async(url,options)=>{
   if(url.includes('siteverify')){
@@ -75,6 +76,13 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   }
   if(url==='https://api.resend.com/emails'){
    const message=JSON.parse(options.body);
+   const key=options.headers['Idempotency-Key'];
+   if(retryCoupon&&key?.startsWith('referral-coupon/')){
+    retryCoupon=false;
+    failedCoupon={key,message};
+    return new Response(null,{status:503});
+   }
+   if(failedCoupon&&failedCoupon.key===key)assert.deepEqual(message,failedCoupon.message);
    if(retryOrderConfirmation&&message.subject.includes('Confirmación de compra')){
     retryOrderConfirmation=false;
     return new Response(null,{status:503});
@@ -139,7 +147,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal(rows('referral_access').length,0);
  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:owner,token:token('referral'),purpose:'dashboard'}),env)).status,202);
  const access=mail[1].text.match(/#acceso=([a-f0-9]{48})/)[1];
- const dashboard=()=>handleReferralDashboard(new Request(origin+'/api/referrals/dashboard',{headers:{'X-Referral-Access':access}}),env);
+ const dashboard=(credential=access)=>handleReferralDashboard(new Request(origin+'/api/referrals/dashboard',{headers:{'X-Referral-Access':credential}}),env);
  const {url}=await (await dashboard()).json();
  assert.equal(url,personalUrl);
  for(const [email,attribution] of [[referred,{referralCode:new URL(url).searchParams.get('r')}],[other,{referrerEmail:owner}]]){
@@ -163,7 +171,32 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  s.forms.sqlite.exec('UPDATE referral_poll SET next_at=0');
  await reconcileReferrals(env);
  assert.equal(rows('referral_coupons').length,2);
+ assert.equal(mail.length,3);
+ await reconcileReferrals(env);
  assert.equal(mail.length,4);
+ const couponLinks=new Map();
+ for(const message of mail.slice(2,4)){
+  const [recipient]=message.to;
+  assert.equal(message.subject,'Ya tienes 5 € de descuento en CIM Studio');
+  const links=[...message.html.matchAll(/href="([^"]+)"/g)].map(match=>new URL(match[1]));
+  const [panelUrl,shopUrl]=links;
+  const credential=panelUrl.hash.slice('#acceso='.length);
+  assert.match(credential,/^[a-f0-9]{48}$/);
+  assert.deepEqual(links.map(link=>[link.origin,link.pathname,link.search,link.hash]),[
+   [origin,'/recomienda/','','#acceso='+credential],[origin,'/cajita/','','#acceso='+credential]
+  ]);
+  assert.match(message.text,/Hemos añadido un descuento de 5 € a tu dirección de correo electrónico\.\n\nAhora puedes:/);
+  assert.ok(message.text.includes(panelUrl.href)&&message.text.includes(shopUrl.href));
+  const balance=await (await dashboard(credential)).json();
+  assert.equal(balance.availableCoupons,1);
+  assert.equal(balance.usedCoupons,0);
+  assert.equal(balance.url===personalUrl,recipient===owner);
+  couponLinks.set(recipient,credential);
+ }
+ assert.equal(couponLinks.size,2);
+ assert.notEqual(couponLinks.get(owner),couponLinks.get(referred));
+ const invalidToken=couponLinks.get(owner).replace(/^./,digit=>digit==='a'?'b':'a');
+ assert.equal((await dashboard(invalidToken)).status,403);
  confirmed.add(other);
  s.forms.sqlite.exec('UPDATE referral_poll SET next_at=0');
  await reconcileReferrals(env);
@@ -194,8 +227,11 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal(foreign.status,422);
  assert.equal(stripeCalls.length,0);
  assert.equal(rows('cajita_orders').length,0);
+ assert.equal((await start(crypto.randomUUID(),2,env,'pickup',{access:couponLinks.get(referred)})).status,409);
+ assert.equal(stripeCalls.length,0);
  assert.equal((await start(first)).status,200);
  assert.equal(sessions.get(first).amount_total,price-1000);
+ assert.equal((await (await dashboard()).json()).usedCoupons,0);
  assert.equal((await start(crypto.randomUUID(),1)).status,409);
  assert.equal((await start(first)).status,200);
  const webhook=(id,type,session,valid=true)=>{
@@ -231,6 +267,8 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  }
  assert.equal(rows('referral_coupons').filter(coupon=>coupon.redeemed_at).length,2);
  assert.equal((await (await dashboard()).json()).availableCoupons,0);
+ assert.equal((await (await dashboard(couponLinks.get(owner))).json()).usedCoupons,2);
+ assert.equal((await (await dashboard(couponLinks.get(referred))).json()).availableCoupons,1);
 });
 }
 
