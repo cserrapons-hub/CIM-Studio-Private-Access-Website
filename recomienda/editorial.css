@@ -23,7 +23,8 @@
 .landing-header { text-align: center; padding: 24px 24px 8px; }
 .landing-logo { display: block; width: 108px; height: auto; margin-inline: auto; }
 .referral-landing .product { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(26px, 5vw, 65px); align-items: center; }
-.product-copy { max-width: 480px; }
+.product-copy { max-width: 500px; }
+.referral-landing .product-copy h1 { font-size: clamp(30px, 4vw, 46px); }
 .product-copy .product-lead { font-size: clamp(20px, 2.4vw, 29px); margin-bottom: 21px; }
 .product-visual { display: grid; justify-items: center; gap: 16px; }
 .product-visual img { display: block; width: 100%; height: auto; }
@@ -65,7 +66,7 @@
 .referral-landing .feedback:empty { display: none; }
 #dashboard { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; overflow-wrap: anywhere; }
 #referral-stats { margin-top: 12px; }
-.referral-landing .landing-footer { display: grid; justify-items: center; text-align: center; gap: 14px; border-top: 1px solid var(--line); padding: 24px 0 30px; color: var(--ink); }
+.referral-landing .landing-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 14px; border-top: 1px solid var(--line); padding: 24px 0 30px; color: var(--ink); }
 .landing-footer summary { cursor: pointer; text-decoration: underline; }
 .landing-footer dt { font-weight: bold; }
 .landing-footer dd { margin: 0 0 10px; }
@@ -81,6 +82,7 @@
   .landing-header .landing-logo { width: 86px; }
   .steps li, .price-grid li { padding-inline: 5px; }
   .steps h3, .price-grid h3 { font-size: .86em; }
+  .price-grid h3 { font-size: .78em; overflow-wrap: anywhere; }
   .steps p { font-size: .9em; }
   .steps svg { width: 28px; height: 28px; }
 }
