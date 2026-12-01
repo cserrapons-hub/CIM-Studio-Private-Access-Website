@@ -19,7 +19,7 @@ test('Cajita price changes at midnight in Mallorca',()=>{
  assert.equal(cajitaPrice(Date.parse('2026-12-31T23:00:00.000Z')),6000);
 });
 test('referral landing includes its forms and dashboard without an unavailable video',()=>{assert.match(page,/id="referral-form"/);assert.match(page,/id="dashboard"/);assert.match(page,/id="signup-form"/);assert.doesNotMatch(page,/id="video-frame"/)});
-test('attribution accepts a personal link or the referrer email',()=>{assert.match(client,/referralCode/);assert.match(client,/referrerEmail/);assert.match(client,/\/api\/subscribe/);assert.match(client,/\/api\/referrals\/link/);assert.match(client,/\/api\/referrals\/dashboard/)});
+test('the personal invitation sends only code attribution',()=>{assert.match(client,/referralCode/);assert.doesNotMatch(client,/referrerEmail/);assert.match(client,/\/api\/subscribe/);assert.match(client,/\/api\/referrals\/link/);assert.match(client,/\/api\/referrals\/dashboard/)});
 test('D1 schema separates pending signups and unused coupons',()=>{assert.match(migration,/referral_signups/);assert.match(migration,/referral_coupons/);assert.match(migration,/redeemed_at/);assert.match(migration,/UNIQUE\(source_subject_hash,kind\)/)});
 test('disabled referral service fails closed',async()=>{const req=new Request('https://cimstudio.es/api/referrals/link',{method:'POST'});const result=await handleReferralLink(req,{});assert.equal(result.status,503);const dashboard=await handleReferralDashboard(new Request('https://cimstudio.es/api/referrals/dashboard'),{});assert.equal(dashboard.status,503);await recordReferralSignup({}, {email:'person@example.com',referralCode:'a'.repeat(24),requestId:'test'})});
 
@@ -150,7 +150,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  const dashboard=(credential=access)=>handleReferralDashboard(new Request(origin+'/api/referrals/dashboard',{headers:{'X-Referral-Access':credential}}),env);
  const {url}=await (await dashboard()).json();
  assert.equal(url,personalUrl);
- for(const [email,attribution] of [[referred,{referralCode:new URL(url).searchParams.get('r')}],[other,{referrerEmail:owner}]]){
+ for(const [email,attribution] of [[referred,{referralCode:new URL(url).searchParams.get('r'),referrerEmail:other}],[other,{referrerEmail:owner}]]){
   const signup=await handlePublicNewsletter(post(origin,'/api/subscribe',{
    ...s.data,email,subscriberType:'profesional',token:token('subscribe'),requestId:crypto.randomUUID(),...attribution,
   }),env,{policy,fetcher});
@@ -164,6 +164,11 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.deepEqual(await duplicate.json(),{ok:true,subscription:'request_recorded'});
  assert.equal(await recordReferralSignup(env,{email:owner,referralCode,requestId:crypto.randomUUID()}),undefined);
  assert.equal(await recordReferralSignup(env,{email:owner,referralCode:'f'.repeat(24),requestId:crypto.randomUUID()}),undefined);
+ for(const invalidCode of ['',null,'malformed','f'.repeat(24)]){
+  assert.equal(await recordReferralSignup(env,{
+   email:'unattributed@example.com',referralCode:invalidCode,referrerEmail:owner,requestId:crypto.randomUUID(),
+  }),undefined);
+ }
  await reconcileReferrals(env);
  assert.equal(rows('referral_coupons').length,0);
  assert.equal(mail.length,2);

@@ -108,7 +108,6 @@ async function setup(reload=false){
    verification(referralCode?'La suscripción no está disponible temporalmente. Puedes solicitar acceso desde la página principal.':'Los enlaces personales estarán disponibles próximamente.');
    return;
   }
-  if(referralCode)document.getElementById('referrer-field').hidden=!settings.referralsEnabled;
   if(widget!==null){turnstile.remove(widget);widget=null;}
   const failed=()=>{
    if(attempt!==current)return;
@@ -119,6 +118,7 @@ async function setup(reload=false){
   watchVerification();
   widget=turnstile.render('#'+challengeContainer.id,{
    sitekey:settings.siteKey,action:referralCode?'subscribe':'referral',theme:'light',
+   appearance:'interaction-only',
    callback:proof=>{
     if(attempt!==current)return;
     clearVerificationTimers();
@@ -148,12 +148,11 @@ form.addEventListener('submit',async event=>{
  sync();
  say(feedback,'Enviando solicitud…');
  const email=form.elements.email.value.trim().toLowerCase();
- const referrerEmail=form.elements.referrerEmail.value.trim();
  const payload={
   email,consent:form.elements.consent.checked,language:'es',subscriberType:'profesional',
   website:form.elements.website.value,legalVersion:settings.legalVersion,token,
   requestId:requestId||crypto.randomUUID(),
-  ...(settings.referralsEnabled?(referrerEmail?{referrerEmail}:{referralCode}):{})
+  ...(settings.referralsEnabled?{referralCode}:{})
  };
  requestId=payload.requestId;
  try{
