@@ -143,7 +143,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  const referralCode=rows('referral_owners')[0].code;
  const personalUrl=origin+'/recomienda/?r='+referralCode;
  assert.deepEqual(mail[0],{from:env.MAIL_FROM,to:[owner],subject:'Tu enlace personal para recomendar CIM Studio',text:
-  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con tus amigos.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.'});
+  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.'});
  assert.equal(rows('referral_access').length,0);
  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:owner,token:token('referral'),purpose:'dashboard'}),env)).status,202);
  const access=mail[1].text.match(/#acceso=([a-f0-9]{48})/)[1];
@@ -182,11 +182,14 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   const [panelUrl,shopUrl]=links;
   const credential=panelUrl.hash.slice('#acceso='.length);
   assert.match(credential,/^[a-f0-9]{48}$/);
-  assert.deepEqual(links.map(link=>[link.origin,link.pathname,link.search,link.hash]),[
-   [origin,'/recomienda/','','#acceso='+credential],[origin,'/cajita/','','#acceso='+credential]
-  ]);
-  assert.match(message.text,/Ya tienes 5 € de descuento acumulados en esta dirección de correo electrónico\.\n\nAhora puedes:/);
-  assert.ok(message.text.includes(panelUrl.href)&&message.text.includes(shopUrl.href));
+  const expectedLinks=[origin+'/recomienda/#acceso='+credential,origin+'/cajita/#acceso='+credential];
+  if(recipient===referred)expectedLinks.push(origin+'/recomienda/#mi-enlace');
+  assert.deepEqual(links.map(link=>link.href),expectedLinks);
+  const next=recipient===referred
+   ?'¿Quieres conseguir más descuentos?\n\nObtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.\n\nObtener mi enlace personal: '+expectedLinks[2]
+   :'Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.';
+  assert.equal(message.text,'Ya tienes 5 € de descuento acumulados en esta dirección de correo electrónico.\n\nAhora puedes:\n\n- Consultar mis descuentos: '+
+   panelUrl.href+'\n- Comprar la caja regalo: '+shopUrl.href+'\n\n'+next+'\n\nGracias por formar parte,\n\nUn abrazo,\n\nMagda y Cati');
   const balance=await (await dashboard(credential)).json();
   assert.equal(balance.availableCoupons,1);
   assert.equal(balance.usedCoupons,0);
@@ -297,6 +300,16 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.ok(notice.text.startsWith('Ya tienes '+total+' € de descuento acumulados en esta dirección de correo electrónico.'));
  }
  assert.equal((await (await dashboard()).json()).availableCoupons,5);
+ const referredAccess=couponLinks.get(referred);
+ const before=await (await dashboard(referredAccess)).json();
+ const ownersBefore=rows('referral_owners').length,couponsBefore=rows('referral_coupons').length;
+ for(let i=0;i<2;i++){
+  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:referred,token:token('referral')}),env)).status,202);
+  assert.ok(mail.at(-1).text.includes('\n\n'+before.url+'\n\n'));
+ }
+ assert.equal(rows('referral_owners').length,ownersBefore);
+ assert.equal(rows('referral_coupons').length,couponsBefore);
+ assert.deepEqual(await (await dashboard(referredAccess)).json(),before);
 });
 }
 
