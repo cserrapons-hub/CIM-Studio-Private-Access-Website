@@ -47,6 +47,8 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 - La regresión local cubre expiración firmada, liberación de la reserva, deduplicación de cupones y recuperación de un fallo parcial de Resend sin repetir el correo aceptado.
 ## Enlace personal y panel privado
 
+- En Sandbox, añade buzones temporales con `REFERRALS_TEST_EXTRA_EMAILS` sin sustituir el secreto `REFERRALS_TEST_EMAILS`. El conjunto combinado conserva el límite de diez buzones. Confirma que el enlace del recomendador y los enlaces de ambos avisos apuntan a `cim-referrals-test.pages.dev` antes de validar sus textos.
+
 - La vista general de `/recomienda/` contiene el formulario para pedir el enlace personal. Resend envía en texto plano la URL para compartir (`?r=…`). El enlace público no concede acceso al panel privado.
 - El enlace «Consultar mis recomendaciones y descuentos» permite pedir un correo separado con acceso privado (`#acceso=…`). Los enlaces privados ya emitidos conservan su vencimiento original.
 - La visita con `?r=…` muestra el formulario de suscripción y el pie de página. Con el segundo campo vacío se usa el código del enlace. Si el visitante escribe expresamente un correo de recomendador, se atribuye por ese correo. La atribución se registra como pendiente hasta la confirmación en GetResponse.
