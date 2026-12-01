@@ -6,6 +6,12 @@ CREATE TABLE IF NOT EXISTS referral_signups (subject_hash TEXT PRIMARY KEY, owne
 CREATE INDEX IF NOT EXISTS idx_referral_signups_owner ON referral_signups(owner_hash,status);
 CREATE TABLE IF NOT EXISTS referral_coupons (coupon_id TEXT PRIMARY KEY, owner_hash TEXT NOT NULL, source_subject_hash TEXT NOT NULL REFERENCES referral_signups(subject_hash), kind TEXT NOT NULL CHECK(kind IN ('referrer','referred')), created_at TEXT NOT NULL, redeemed_at TEXT, UNIQUE(source_subject_hash,kind));
 CREATE INDEX IF NOT EXISTS idx_referral_coupons_owner ON referral_coupons(owner_hash,redeemed_at);
+-- Existing coupons remain valid. Missing and NULL expiry values mean no expiry.
+CREATE TABLE IF NOT EXISTS referral_coupon_state (
+  coupon_id TEXT PRIMARY KEY REFERENCES referral_coupons(coupon_id),
+  expires_at INTEGER,
+  notice_balance INTEGER
+);
 CREATE INDEX IF NOT EXISTS idx_referral_signups_pending ON referral_signups(status,created_at);
 CREATE TABLE IF NOT EXISTS referral_poll (
   subject_hash TEXT PRIMARY KEY REFERENCES referral_signups(subject_hash),

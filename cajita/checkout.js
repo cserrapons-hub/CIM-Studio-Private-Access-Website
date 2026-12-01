@@ -3,10 +3,14 @@ const status=document.querySelector('#status');
 const button=form.querySelector('button');
 const addressFields=document.querySelector('#shipping-address');
 const token=new URLSearchParams(location.hash.slice(1)).get('acceso');
-if(token){
+if(/^[a-f0-9]{48}$/.test(token||'')){
+ if(token!==sessionStorage.getItem('cajita-access'))sessionStorage.removeItem('cajita-attempt');
  sessionStorage.setItem('cajita-access',token);
  history.replaceState(null,'',location.pathname+location.search);
 }
+addEventListener('hashchange',()=>{
+ if(/^[a-f0-9]{48}$/.test(new URLSearchParams(location.hash.slice(1)).get('acceso')||''))location.reload();
+});
 const access=sessionStorage.getItem('cajita-access')||undefined;
 const money=cents=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(cents/100);
 const endpoint='/api/cajita/checkout';
@@ -21,7 +25,9 @@ async function setup(){
   const panel=await fetch('/api/referrals/dashboard',{headers:{'X-Referral-Access':access}});
   if(panel.ok){
    const {availableCoupons}=await panel.json();
-   for(let n=1;n<=Math.min(offer.maxCoupons,availableCoupons);n++)form.elements.count.add(new Option(n+' · −'+money(offer.coupon*n),n));
+   const applicable=Math.min(offer.maxCoupons,availableCoupons);
+   for(let n=1;n<=applicable;n++)form.elements.count.add(new Option(n+' · −'+money(offer.coupon*n),n));
+   form.elements.count.value=String(applicable);
   }
  }
  const data=()=>({count:Number(form.elements.count.value),delivery:form.elements.delivery.value});

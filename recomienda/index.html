@@ -28,7 +28,7 @@
       <p>Está pensado para regalar e inspirado en la Serra de Tramuntana.</p>
       <p>Formará parte de nuestro catálogo para hoteles boutique, presentado como un souvenir de lujo.</p>
       <div id="launch-copy" hidden>
-        <p>Su precio rondará los 60 €.</p>
+        <p>Su precio rondará los <span id="standard-price"></span>.</p>
         <p><strong class="cim-emphasis">Hoy queremos ofrecértelo a ti por mucho menos.</strong></p>
       </div>
     </div>
@@ -85,15 +85,6 @@
       </form>
       <p><a id="consult-referrals" class="cim-inline-link cim-secondary" href="#referral-email">Consultar mis recomendaciones y descuentos</a></p>
       <p id="access-help" class="cim-small cim-secondary" hidden>Solicita tu enlace privado con el mismo correo para consultar tu saldo.</p>
-      <div id="dashboard" class="cim-section-rule" hidden>
-        <h3 class="cim-heading-small">Tu enlace personal</h3>
-        <p><a id="personal-link" href="#"></a></p>
-        <button class="primary cim-action" type="button" id="copy-link">Copiar enlace</button>
-        <a id="personal-whatsapp" class="primary cim-action" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
-        <p id="referral-stats" aria-live="polite"></p>
-        <p><a id="shop-link" href="/cajita/">Ver la cajita y aplicar mis descuentos</a></p>
-        <p class="cim-small cim-secondary">Solo cuentan las nuevas suscripciones profesionales confirmadas.</p>
-      </div>
     </div>
   </section>
   <section class="layout panel" id="suscripcion" aria-labelledby="signup-title">
@@ -114,6 +105,17 @@
       <button class="primary cim-action" type="submit" id="submit" disabled>Solicitar acceso</button>
       <p class="feedback status" id="feedback" role="status" aria-live="polite"></p>
     </form>
+  </section>
+  <section id="dashboard" class="layout panel cim-section-rule" aria-labelledby="dashboard-title" hidden>
+    <h1 id="dashboard-title" class="cim-heading-small">Tu enlace personal</h1>
+    <p><a id="personal-link" href="#"></a></p>
+    <div class="dashboard-actions">
+      <button class="primary cim-action" type="button" id="copy-link">Copiar enlace</button>
+      <a id="personal-whatsapp" class="primary cim-action" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+    </div>
+    <p id="referral-stats" aria-live="polite"></p>
+    <p><a id="shop-link" href="/cajita/">Ver la cajita y aplicar mis descuentos</a></p>
+    <p class="cim-small cim-secondary">Solo cuentan las nuevas suscripciones profesionales confirmadas.</p>
   </section>
 </main>
 <footer class="landing-footer layout cim-section-rule cim-secondary">
