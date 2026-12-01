@@ -85,6 +85,7 @@ export async function handleCajita(request,env){
    'payment_intent_data[metadata][coupon_count]':String(count),
    success_url:origin+'/cajita/?resultado=recibido',cancel_url:origin+'/cajita/?resultado=cancelado',
   });
+  if(productionSyncEnabled(env,origin))params.set('tax_id_collection[enabled]','true');
   if(destination){
    params.set('line_items[1][price_data][product_data][name]','Envío a Baleares o Península');
    params.set('line_items[1][price_data][unit_amount]',String(shipping));

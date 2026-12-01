@@ -49,7 +49,7 @@ async function setup(){
  const outcome=new URLSearchParams(location.search).get('resultado');
  if(outcome==='recibido'){
   sessionStorage.removeItem('cajita-attempt');
-  status.textContent='Consulta el justificante de Stripe para comprobar tu pago.';
+  status.textContent='Gracias por tu compra. Enviaremos la confirmación por correo cuando Stripe confirme el pago.';
   return;
  }
  if(outcome==='cancelado'){
