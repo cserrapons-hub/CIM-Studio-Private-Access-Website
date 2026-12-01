@@ -93,10 +93,6 @@
     <form id="signup-form" novalidate>
       <label for="email">Correo electrónico profesional</label>
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="tu@estudio.com">
-      <div id="referrer-field">
-        <label for="referrer-email">Correo de quien te recomendó CIM Studio (opcional)</label>
-        <input id="referrer-email" name="referrerEmail" type="email" maxlength="254">
-      </div>
       <input type="text" name="website" tabindex="-1" autocomplete="off" class="honeypot" aria-hidden="true">
       <label class="consent"><input type="checkbox" name="consent" required> <span>Acepto recibir novedades de la colección por email y he leído la <a href="/" target="_blank" rel="noopener">política de privacidad (apartado «Privacidad» de la página principal)</a>.</span></label>
       <div id="signup-security">
@@ -107,7 +103,7 @@
     </form>
   </section>
   <section id="dashboard" class="layout panel cim-section-rule" aria-labelledby="dashboard-title" hidden>
-    <h1 id="dashboard-title" class="cim-heading-small">Tu enlace personal</h1>
+    <h1 id="dashboard-title">Tu enlace personal</h1>
     <p><a id="personal-link" href="#"></a></p>
     <div class="dashboard-actions">
       <button class="primary cim-action" type="button" id="copy-link">Copiar enlace</button>

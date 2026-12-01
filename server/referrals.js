@@ -56,7 +56,7 @@ export async function handleReferralLink(request,env){
   }else{
    const link=origin+'/recomienda/?r='+row.code;
    await mail(env,normalized,'Tu enlace personal para recomendar CIM Studio',
-    'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+link+'\n\nCompartelo con tus amigos.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.');
+    'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+link+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.');
   }
   return json({ok:true,message:'Si la dirección es válida, recibirás un enlace por correo.'},202);
  }catch(e){
@@ -120,7 +120,7 @@ export async function reconcileReferrals(env){
   "AND NOT EXISTS(SELECT 1 FROM referral_coupons c WHERE c.source_subject_hash=s.subject_hash AND c.kind=?) LIMIT 20"
  ).bind(kind,kind)));
  const outstanding=(await db.prepare(
-  'SELECT c.coupon_id,c.owner_hash,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
+  'SELECT c.coupon_id,c.owner_hash,c.kind,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
   'FROM referral_coupons c JOIN referral_signups s ON s.subject_hash=c.source_subject_hash '+
   'JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
   'WHERE d.coupon_id IS NULL ORDER BY c.created_at LIMIT 10'
@@ -147,13 +147,17 @@ export async function reconcileReferrals(env){
    const panel=origin+'/recomienda/#acceso='+token,shop=origin+'/cajita/#acceso='+token;
    const intro='Ya tienes '+balance+' € de descuento acumulados en esta dirección de correo electrónico.';
    const reminder='Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.';
+   const invite=origin+'/recomienda/#mi-enlace',question='¿Quieres conseguir más descuentos?';
+   const invitation='Obtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.';
+   const nextText=coupon.kind==='referred'?`${question}\n\n${invitation}\n\nObtener mi enlace personal: ${invite}`:reminder;
+   const nextHtml=coupon.kind==='referred'?`<p>${question}</p><p>${invitation}</p><p><a href="${invite}">Obtener mi enlace personal</a></p>`:`<p>${reminder}</p>`;
    const thanks='Gracias por formar parte,';
    const response=await fetch('https://api.resend.com/emails',{
     method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'referral-coupon/'+coupon.coupon_id},
     body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:'Ya tienes '+balance+' € de descuento en CIM Studio',
-     text:`${intro}\n\nAhora puedes:\n\n- Consultar mis descuentos: ${panel}\n- Comprar la caja regalo: ${shop}\n\n${reminder}\n\n${thanks}\n\nUn abrazo,\n\nMagda y Cati`,
-     html:`<p>${intro}</p><p>Ahora puedes:</p><ul><li><a href="${panel}">Consultar mis descuentos</a></li><li><a href="${shop}">Comprar la caja regalo</a></li></ul><p>${reminder}</p><p>${thanks}</p><p>Un abrazo,</p><p>Magda y Cati</p>`}),
+     text:`${intro}\n\nAhora puedes:\n\n- Consultar mis descuentos: ${panel}\n- Comprar la caja regalo: ${shop}\n\n${nextText}\n\n${thanks}\n\nUn abrazo,\n\nMagda y Cati`,
+     html:`<p>${intro}</p><p>Ahora puedes:</p><ul><li><a href="${panel}">Consultar mis descuentos</a></li><li><a href="${shop}">Comprar la caja regalo</a></li></ul>${nextHtml}<p>${thanks}</p><p>Un abrazo,</p><p>Magda y Cati</p>`}),
    });
    await response.body?.cancel();
    if(response.ok)await db.prepare('INSERT OR IGNORE INTO referral_coupon_delivery(coupon_id,delivered_at) VALUES(?,?)').bind(coupon.coupon_id,now()).run();
@@ -176,4 +180,23 @@ export async function handleReferralDashboard(request,env){
   return json({ok:true,url:origin+'/recomienda/?r='+row.code,...counts,...coupons});
  }catch(e){return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503);}
 }
-export async function recordReferralSignup(env,{email:address,referralCode,referrerEmail,requestId}){if(!enabled(env)||(!codeOk(referralCode)&&!validEmail(referrerEmail)))return;const preview=referralTest(env);if(preview&&(!preview.emails.has(email(address))||(!codeOk(referralCode)&&!preview.emails.has(email(referrerEmail)))))return;const db=database(env),owner=codeOk(referralCode)?await db.prepare('SELECT owner_hash FROM referral_owners WHERE code=?').bind(referralCode).first():{owner_hash:await digest(env,'owner',email(referrerEmail))};if(!owner)return;const subject=await digest(env,'owner',email(address));if(subject===owner.owner_hash)return;if(!codeOk(referralCode)){await db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)').bind(owner.owner_hash,random(12),await encrypt(env,email(referrerEmail),owner.owner_hash),now()).run()}const cipher=await encrypt(env,email(address),subject);return Boolean(await db.prepare("INSERT OR IGNORE INTO referral_signups(subject_hash,owner_hash,email_cipher,request_id,status,created_at) VALUES(?,?,?,?,'pending',?) RETURNING request_id").bind(subject,owner.owner_hash,cipher,requestId,now()).first())}
+export async function recordReferralSignup(env,{email:address,referralCode,referrerEmail,requestId}){
+ const viaLink=referralCode!==undefined;
+ if(!enabled(env)||(viaLink?!codeOk(referralCode):!validEmail(referrerEmail)))return;
+ const preview=referralTest(env);
+ if(preview&&(!preview.emails.has(email(address))||(!viaLink&&!preview.emails.has(email(referrerEmail)))))return;
+ const db=database(env);
+ const owner=viaLink
+  ?await db.prepare('SELECT owner_hash FROM referral_owners WHERE code=?').bind(referralCode).first()
+  :{owner_hash:await digest(env,'owner',email(referrerEmail))};
+ if(!owner)return;
+ const subject=await digest(env,'owner',email(address));
+ if(subject===owner.owner_hash)return;
+ if(!viaLink){
+  await db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)')
+   .bind(owner.owner_hash,random(12),await encrypt(env,email(referrerEmail),owner.owner_hash),now()).run();
+ }
+ const cipher=await encrypt(env,email(address),subject);
+ return Boolean(await db.prepare("INSERT OR IGNORE INTO referral_signups(subject_hash,owner_hash,email_cipher,request_id,status,created_at) VALUES(?,?,?,?,'pending',?) RETURNING request_id")
+  .bind(subject,owner.owner_hash,cipher,requestId,now()).first());
+}
