@@ -1,4 +1,8 @@
-document.documentElement.classList.toggle('referral-invite', /^[a-f0-9]{24}$/.test(new URLSearchParams(location.search).get('r') || ''));
+const referralQuery = new URLSearchParams(location.search);
+const inviteView = /^[a-f0-9]{24}$/.test(referralQuery.get('r') || '');
+const privateCredential = new URLSearchParams(location.hash.slice(1)).get('acceso') || referralQuery.get('acceso');
+document.documentElement.classList.toggle('referral-invite', inviteView);
+document.documentElement.classList.toggle('referral-private', !inviteView && /^[a-f0-9]{48}$/.test(privateCredential || ''));
 
 document.addEventListener('DOMContentLoaded', () => {
   if (document.documentElement.classList.contains('referral-invite')) return;
@@ -36,12 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('consult-referrals').addEventListener('click', event => {
     event.preventDefault();
-    const dashboard = document.getElementById('dashboard');
-    if (!dashboard.hidden) {
-      dashboard.scrollIntoView({ block: 'nearest' });
-      dashboard.querySelector('a').focus({ preventScroll: true });
-      return;
-    }
     const help = document.getElementById('access-help');
     help.hidden = !help.hidden;
     document.getElementById('referral-submit').textContent = help.hidden
@@ -50,5 +48,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('referral-email').focus();
   });
 
-  renderOffer();
+  if (!document.documentElement.classList.contains('referral-private')) renderOffer();
+  else document.addEventListener('cim:referral-access-failed', renderOffer, { once: true });
 });

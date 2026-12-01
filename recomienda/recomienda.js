@@ -183,6 +183,35 @@ form.addEventListener('submit',async event=>{
  }
 });
 referralForm.addEventListener('submit',async e=>{e.preventDefault();if(referralCode||referralButton.disabled)return;const dashboardRequest=!document.getElementById('access-help').hidden;submitting=true;sync();say(referralFeedback,'Preparando tu enlace…');try{const response=await fetch('/api/referrals/link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('referral-email').value,token,purpose:dashboardRequest?'dashboard':'share'}),signal:AbortSignal.timeout(30000)}),data=await response.json();say(referralFeedback,response.ok&&data.ok?(dashboardRequest?'Te hemos enviado el acceso al panel privado. Revisa también la carpeta de spam.':'Te hemos enviado un correo con tu enlace personal. Revisa también la carpeta de spam.'):'No hemos podido enviar el enlace. Inténtalo más tarde.')}catch{say(referralFeedback,'No hemos podido confirmar el envío. Comprueba tu correo antes de repetirlo.')}finally{submitting=false;resetVerification()}});
-async function dashboard(){if(!access||referralCode)return;try{const response=await fetch('/api/referrals/dashboard',{headers:{Accept:'application/json','X-Referral-Access':access},cache:'no-store'}),data=await response.json();if(!response.ok||!data.ok)return;document.getElementById('dashboard').hidden=false;document.getElementById('shop-link').href='/cajita/#acceso='+access;document.getElementById('personal-link').href=data.url;document.getElementById('personal-link').textContent=data.url;document.getElementById('personal-whatsapp').href='https://wa.me/?text='+encodeURIComponent('Conoce CIM Studio, un estudio de cerámica artesanal en Mallorca: '+data.url);document.getElementById('referral-stats').textContent='Recomendaciones confirmadas: '+data.confirmed+' · Cupones de 5 € disponibles: '+data.availableCoupons+' · Cupones de 5 € utilizados: '+(data.usedCoupons??0);document.getElementById('copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(data.url);document.getElementById('copy-link').textContent='Enlace copiado'}catch{}});document.getElementById('mi-enlace').scrollIntoView({block:'start'})}catch{}}
-setup();dashboard();
+async function dashboard(){
+ try{
+  const response=await fetch('/api/referrals/dashboard',{
+   headers:{Accept:'application/json','X-Referral-Access':access},cache:'no-store',signal:AbortSignal.timeout(8000)
+  });
+  const data=await response.json();
+  if(!response.ok||!data.ok)return false;
+  const personalLink=document.getElementById('personal-link');
+  personalLink.href=data.url;
+  personalLink.textContent=data.url;
+  document.getElementById('shop-link').href='/cajita/#acceso='+access;
+  document.getElementById('personal-whatsapp').href='https://wa.me/?text='+encodeURIComponent('Conoce CIM Studio, un estudio de cerámica artesanal en Mallorca: '+data.url);
+  document.getElementById('referral-stats').textContent='Recomendaciones confirmadas: '+data.confirmed+
+   ' · Cupones de 5 € disponibles: '+data.availableCoupons+' · Cupones de 5 € utilizados: '+(data.usedCoupons??0);
+  const copy=document.getElementById('copy-link');
+  copy.addEventListener('click',async()=>{
+   try{await navigator.clipboard.writeText(data.url);copy.textContent='Enlace copiado';}catch{}
+  });
+  document.getElementById('dashboard').hidden=false;
+  return true;
+ }catch{return false;}
+}
+
+if(access&&!referralCode){
+ dashboard().then(valid=>{
+  if(valid)return;
+  document.documentElement.classList.remove('referral-private');
+  document.dispatchEvent(new Event('cim:referral-access-failed'));
+  setup();
+ });
+}else setup();
 })();

@@ -34,7 +34,7 @@ html:has(.referral-landing) { scroll-behavior: smooth; }
 .referral-landing .confirmation-note { margin-top: 30px; padding-top: 20px; }
 #suscripcion > h1, #suscripcion > p { text-align: center; }
 html:not(.referral-invite) #suscripcion,
-.referral-invite .referral-overview { display: none; }
+:is(.referral-invite, .referral-private) .referral-overview { display: none; }
 .referral-landing input[type=email] {
   min-width: 0;
 }
@@ -44,7 +44,9 @@ html:not(.referral-invite) #suscripcion,
 #referral-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; margin: 22px auto 10px; align-items: center; }
 #referral-form input { margin: 0; }
 #referral-security, #referral-feedback { grid-column: 1 / -1; justify-self: center; }
-#dashboard { margin-top: 24px; padding-top: 24px; overflow-wrap: anywhere; }
+.referral-landing #dashboard { margin-top: 8px; padding-block: 22px 40px; text-align: center; overflow-wrap: anywhere; }
+.referral-landing #dashboard-title { margin-bottom: 6px; }
+.dashboard-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 #referral-stats { margin-top: 12px; }
 .referral-landing .landing-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 14px; padding: 24px 0 30px; }
 .landing-footer summary { cursor: pointer; text-decoration: underline; }
