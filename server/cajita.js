@@ -1,6 +1,7 @@
 import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
+import {enqueueCajitaOrder,productionSyncEnabled} from './cajita-production.js';
 import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 export {cajitaPrice} from './cajita-pricing.js';
@@ -74,7 +75,8 @@ export async function handleCajita(request,env){
    throw new Rejection('conflict',409);
   if(Date.now()-order.created_at>=23*3600000)throw new Rejection('conflict',409);
   const params=new URLSearchParams({
-   mode:'payment',locale:'es','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
+   mode:'payment',locale:'es',billing_address_collection:'required',
+   'phone_number_collection[enabled]':destination?'true':'false','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
    'line_items[0][price_data][currency]':'eur',
    'line_items[0][price_data][unit_amount]':String(order.subtotal),
    'line_items[0][price_data][product_data][name]':'Cajita CIM Studio · dos tazitas artesanales',
@@ -153,10 +155,12 @@ export async function handleStripeWebhook(request,env){
   if(paid)statements.push(db.prepare("UPDATE referral_coupons SET redeemed_at=? WHERE redeemed_at IS NULL AND coupon_id IN (SELECT r.coupon_id FROM cajita_reservations r JOIN cajita_orders o ON o.id=r.order_id WHERE o.id=? AND o.state='paid' AND o.stripe_session=?)")
    .bind(new Date().toISOString(),id,session.id));
   statements.push(db.prepare('DELETE FROM cajita_reservations WHERE order_id IN (SELECT id FROM cajita_orders WHERE id=? AND state=? AND stripe_session=?)').bind(id,state,session.id));
+  const sync=paid&&!event.livemode&&productionSyncEnabled(env,order.origin);
+  if(sync)statements.push(enqueueCajitaOrder(db,order,session,event));
   await db.batch(statements);
   if(paid&&env.CAJITA_ORDER_EMAILS_ENABLED==='true'){
    const settled=await db.prepare("SELECT * FROM cajita_orders WHERE id=? AND stripe_session=? AND state='paid'").bind(id,session.id).first();
-   if(settled)await sendCajitaOrderEmails(env,settled,session);
+   if(settled)await sendCajitaOrderEmails(env,settled,session,sync?{kind:'customer'}:{});
   }
   return new Response(null,{status:204});
  }catch{return json({error:'unavailable'},503);}
