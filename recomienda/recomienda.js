@@ -3,6 +3,9 @@ const form=document.getElementById('signup-form'),button=document.getElementById
 const referralForm=document.getElementById('referral-form'),referralButton=document.getElementById('referral-submit'),referralFeedback=document.getElementById('referral-feedback');
 const params=new URLSearchParams(location.search),accessParam=new URLSearchParams(location.hash.slice(1)).get('acceso')||params.get('acceso'),referralCode=/^[a-f0-9]{24}$/.test(params.get('r')||'')?params.get('r'):null,access=/^[a-f0-9]{48}$/.test(accessParam||'')?accessParam:null;
 if(access){params.delete('acceso');history.replaceState(null,'',location.pathname+(params.size?'?'+params:''))}
+addEventListener('hashchange',()=>{
+ if(/^[a-f0-9]{48}$/.test(new URLSearchParams(location.hash.slice(1)).get('acceso')||''))location.reload();
+});
 const activeForm=referralCode?form:referralForm;
 const activeButton=referralCode?button:referralButton;
 const security=document.getElementById(referralCode?'signup-security':'referral-security');

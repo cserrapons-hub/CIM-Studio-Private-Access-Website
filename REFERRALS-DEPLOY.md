@@ -4,16 +4,18 @@
 
 | Concepto | Condición confirmada el 25 de noviembre de 2026 |
 | --- | --- |
-| Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 40 € IVA incluido |
+| Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 50 € IVA incluido |
 | Cajita desde el 1 de enero de 2027 | 60 € IVA incluido |
 | Recogida en el taller de Sa Pobla | Gratuita |
 | Envío a Mallorca, resto de Baleares y Península | 15,40 € IVA incluido por cajita (1.540 céntimos) |
 | Otros destinos | Envío excluido a Canarias, Ceuta, Melilla y fuera de España |
 | Cupones | Hasta tres de 5 € por cajita, aplicados al producto antes de sumar el transporte. Siguen siendo válidos en 2027. |
 
-Cada alta profesional nueva y confirmada genera un descuento de 5 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 40 € − 15 € + 15,40 € = **40,40 €**.
+Cada alta profesional nueva y confirmada genera un descuento de 5 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 50 € − 15 € + 15,40 € = **50,40 €**.
 
 El servidor calcula el total, rechaza totales desactualizados y valida el destino por país y prefijo postal antes de abrir Checkout. La dirección validada se envía a Stripe en el PaymentIntent, con el transporte como línea separada. Para preparar el envío se usa esa dirección del PaymentIntent. D1 conserva una huella de la dirección vinculada al pedido para los reintentos.
+
+La tarifa se define en `server/cajita-pricing.js`. Recomienda y Cajita leen la oferta publicada por `/api/cajita/checkout`. En lanzamiento el total de recogida es 50 €, 45 €, 40 € o 35 € según los descuentos seleccionados.
 
 ## Cloudflare y proveedores
 
@@ -40,8 +42,8 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 
 ### Evidencia de la fase final
 
-- Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 15,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
-- A 390 píxeles, el desglose de envío de la cajita mostró 55,40 € sin desplazamiento horizontal. En escritorio se completó el pago en Stripe Sandbox.
+- Con la tarifa anterior, Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 15,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
+- Con la tarifa anterior, a 390 píxeles, el desglose de envío de la cajita mostró 55,40 € sin desplazamiento horizontal. En escritorio se completó el pago en Stripe Sandbox.
 - La regresión local cubre expiración firmada, liberación de la reserva, deduplicación de cupones y recuperación de un fallo parcial de Resend sin repetir el correo aceptado.
 ## Enlace personal y panel privado
 
@@ -49,9 +51,10 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 - El enlace «Consultar mis recomendaciones y descuentos» permite pedir un correo separado con acceso privado (`#acceso=…`). Los enlaces privados ya emitidos conservan su vencimiento original.
 - La visita con `?r=…` muestra el formulario de suscripción y el pie de página. Con el segundo campo vacío se usa el código del enlace. Si el visitante escribe expresamente un correo de recomendador, se atribuye por ese correo. La atribución se registra como pendiente hasta la confirmación en GetResponse.
 - La página `/recomienda/confirmacion/` se abre cuando GetResponse acepta una solicitud nueva, se registra una atribución válida y la automatización de cupones está habilitada. El navegador guarda durante 15 minutos un indicador local de esa navegación, sin datos personales. El acceso directo muestra instrucciones genéricas. El doble opt-in y la conciliación siguen siendo necesarios para emitir los dos cupones.
-- El aviso «Ya tienes 5 € de descuento en CIM Studio» enlaza al panel y a la cajita con acceso asociado al destinatario. Ambos enlaces duran siete días. Si caducan, pide un nuevo acceso con el mismo correo desde «Consultar mis recomendaciones y descuentos». No reenvíes los enlaces privados: quien los tenga puede acceder al saldo del destinatario mientras estén vigentes.
+- El aviso «Ya tienes [saldo disponible] € de descuento en CIM Studio» enlaza al panel y a la cajita con acceso asociado al destinatario. Ambos enlaces duran siete días. Si caducan, pide un nuevo acceso con el mismo correo desde «Consultar mis recomendaciones y descuentos». No reenvíes los enlaces privados: quien los tenga puede acceder al saldo del destinatario mientras estén vigentes.
 - En el panel se muestran descuentos disponibles y utilizados. Una reserva activa queda fuera de ambas cifras hasta que Stripe confirme el pago o la caducidad. La cajita selecciona inicialmente hasta tres descuentos disponibles para el acceso recibido y conserva el selector para ajustar la cantidad. Los avisos de descuento ya enviados conservan su contenido original.
 - Comprueba en Resend que el dominio remitente tiene desactivado el seguimiento de aperturas y clics antes de usar estos enlaces privados. Verifica la plantilla con los dos destinatarios en el Sandbox aislado. En su Checkout, prueba un rechazo de tarjeta, reintenta la misma sesión y comprueba las confirmaciones. Para comprobar la devolución, expira otra sesión de prueba y espera su webhook.
+- Aplica la actualización aditiva de `referrals-migration.sql` antes de desplegar esta versión en cada D1. La tabla `referral_coupon_state` conserva la primera cifra de saldo enviada por cupón para que Resend reciba el mismo contenido en cada reintento. Los cupones anteriores conservan su validez. El saldo excluye los utilizados, los reservados y los que tienen una caducidad registrada y ya vencida.
 
 ## Caché de la landing
 

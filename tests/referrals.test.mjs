@@ -15,7 +15,7 @@ const page=readFileSync(new URL('../recomienda/index.html',import.meta.url),'utf
 const client=readFileSync(new URL('../recomienda/recomienda.js',import.meta.url),'utf8');
 const migration=readFileSync(new URL('../referrals-migration.sql',import.meta.url),'utf8');
 test('Cajita price changes at midnight in Mallorca',()=>{
- assert.equal(cajitaPrice(Date.parse('2026-12-31T22:59:59.999Z')),4000);
+ assert.equal(cajitaPrice(Date.parse('2026-12-31T22:59:59.999Z')),5000);
  assert.equal(cajitaPrice(Date.parse('2026-12-31T23:00:00.000Z')),6000);
 });
 test('referral landing includes its forms and dashboard without an unavailable video',()=>{assert.match(page,/id="referral-form"/);assert.match(page,/id="dashboard"/);assert.match(page,/id="signup-form"/);assert.doesNotMatch(page,/id="video-frame"/)});
@@ -185,7 +185,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.deepEqual(links.map(link=>[link.origin,link.pathname,link.search,link.hash]),[
    [origin,'/recomienda/','','#acceso='+credential],[origin,'/cajita/','','#acceso='+credential]
   ]);
-  assert.match(message.text,/Hemos añadido un descuento de 5 € a tu dirección de correo electrónico\.\n\nAhora puedes:/);
+  assert.match(message.text,/Ya tienes 5 € de descuento acumulados en esta dirección de correo electrónico\.\n\nAhora puedes:/);
   assert.ok(message.text.includes(panelUrl.href)&&message.text.includes(shopUrl.href));
   const balance=await (await dashboard(credential)).json();
   assert.equal(balance.availableCoupons,1);
@@ -269,6 +269,34 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await (await dashboard()).json()).availableCoupons,0);
  assert.equal((await (await dashboard(couponLinks.get(owner))).json()).usedCoupons,2);
  assert.equal((await (await dashboard(couponLinks.get(referred))).json()).availableCoupons,1);
+
+ // Build up a new balance while two earlier coupons remain redeemed.
+ const issuedOwner=rows('referral_owners').find(row=>row.code===referralCode).owner_hash;
+ const seedCoupon=(expired=false)=>{
+  const subject=crypto.randomUUID(),id=crypto.randomUUID(),at=new Date().toISOString();
+  const db=s.forms.sqlite;
+  db.prepare("INSERT INTO referral_signups(subject_hash,owner_hash,email_cipher,request_id,status,created_at,confirmed_at) VALUES(?,?,?,?,'confirmed',?,?)")
+   .run(subject,issuedOwner,'unused',crypto.randomUUID(),at,at);
+  const insert=db.prepare('INSERT INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at) VALUES(?,?,?,?,?)');
+  insert.run(id,issuedOwner,subject,'referrer',at);
+  const referredId=crypto.randomUUID();
+  insert.run(referredId,subject,subject,'referred',at);
+  const delivered=db.prepare('INSERT INTO referral_coupon_delivery(coupon_id,delivered_at) VALUES(?,?)');
+  delivered.run(referredId,at);
+  if(expired){
+   db.prepare('INSERT INTO referral_coupon_state(coupon_id,expires_at) VALUES(?,?)').run(id,Date.now()-60000);
+   delivered.run(id,at);
+  }
+ };
+ seedCoupon(true);
+ for(const total of [5,10,15,20,25]){
+  seedCoupon();
+  await reconcileReferrals(env);
+  const notice=mail.at(-1);
+  assert.equal(notice.subject,'Ya tienes '+total+' € de descuento en CIM Studio');
+  assert.ok(notice.text.startsWith('Ya tienes '+total+' € de descuento acumulados en esta dirección de correo electrónico.'));
+ }
+ assert.equal((await (await dashboard()).json()).availableCoupons,5);
 });
 }
 

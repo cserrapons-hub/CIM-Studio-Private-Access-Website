@@ -1,13 +1,11 @@
 import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
+import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
+import {availableCoupon} from './referral-coupon-availability.js';
+export {cajitaPrice} from './cajita-pricing.js';
 
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const cutoff=Date.parse('2027-01-01T00:00:00+01:00');
-export const cajitaPrice=(at=Date.now())=>at<cutoff?4000:6000;
-const SHIPPING_CENTS=1540;
-const COUPON_CENTS=500;
-const MAX_COUPONS=3;
 const STRIPE_API_VERSION='2026-11-18.endive';
 
 function shippingDetails(raw){
@@ -39,8 +37,8 @@ export async function handleCajita(request,env){
  try{
   const origin=new URL(request.url).origin;
   const mode=checkoutMode(env,origin);
-  const price=cajitaPrice();
-  if(request.method==='GET')return json({available:mode!==null,test:mode==='test',price,shipping:SHIPPING_CENTS,coupon:COUPON_CENTS,maxCoupons:MAX_COUPONS});
+  const offer=cajitaOffer(),{price}=offer;
+  if(request.method==='GET')return json({available:mode!==null,test:mode==='test',...offer});
   if(request.method!=='POST')return json({error:'method'},405);
   if(!mode)throw new Rejection('unavailable',503);
   const live=Number(mode==='live');
@@ -57,7 +55,7 @@ export async function handleCajita(request,env){
   const owner=count?await ownerForToken(env,access):null;
   const destinationHash=destination?await hash(env.AUDIT_HASH_SECRET,'cajita-shipping:'+id+':'+JSON.stringify(destination)):null;
   const db=env.FORMS_DB;
-  const availableCoupons='SELECT c.coupon_id FROM referral_coupons c WHERE c.owner_hash=? AND c.redeemed_at IS NULL AND NOT EXISTS(SELECT 1 FROM cajita_reservations r WHERE r.coupon_id=c.coupon_id)';
+  const availableCoupons='SELECT c.coupon_id FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon;
   await db.batch([
    db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at) '+
     'SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM ('+availableCoupons+'))>=?')

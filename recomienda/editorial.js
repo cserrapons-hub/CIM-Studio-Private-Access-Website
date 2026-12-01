@@ -11,21 +11,23 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const response = await fetch('/api/cajita/checkout', { cache: 'no-store' });
       if (!response.ok) return;
-      const { price, coupon, maxCoupons } = await response.json();
+      const { price, coupon, maxCoupons, launch, launchEndsOn, standardPrice } = await response.json();
       if (!Number.isSafeInteger(price) || price <= 0 ||
           !Number.isSafeInteger(coupon) || coupon <= 0 ||
           !Number.isSafeInteger(maxCoupons) || maxCoupons < 1) return;
-      const launch = price === 4000;
       offerButton.textContent = 'Compra esta caja regalo por ' + euros(price) + '€';
-      document.getElementById('launch-copy').hidden = !launch;
+      if (launch && Number.isSafeInteger(standardPrice)) {
+        document.getElementById('standard-price').textContent = euros(standardPrice) + ' €';
+        document.getElementById('launch-copy').hidden = false;
+      }
       for (const total of document.querySelectorAll('[data-coupons]')) {
         const count = Number(total.dataset.coupons);
         if (count > maxCoupons || count * coupon > price) continue;
         total.querySelector('strong').textContent = euros(price - count * coupon) + ' €';
         total.hidden = false;
       }
-      document.getElementById('price-note').textContent = launch
-        ? 'Sobre el precio de lanzamiento de 40 €, hasta el 31/12/2026. Envío no incluido.'
+      document.getElementById('price-note').textContent = launch && /^\d{4}-\d{2}-\d{2}$/.test(launchEndsOn)
+        ? 'Sobre el precio de lanzamiento de ' + euros(price) + ' €, hasta el ' + launchEndsOn.split('-').reverse().join('/') + '. Envío no incluido.'
         : 'Sobre el precio vigente de ' + euros(price) + ' €. Envío no incluido.';
     } catch {
       // The purchase page remains reachable if the price cannot be loaded.

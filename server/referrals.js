@@ -2,6 +2,8 @@ import {json,readJson,hash,Rejection} from './forms.js';
 import {readGetResponse,verifyNewsletter} from './getresponse-newsletter.js';
 import {ORIGIN,CAMPAIGN,referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
+import {COUPON_CENTS} from './cajita-pricing.js';
+import {availableCoupon} from './referral-coupon-availability.js';
 export {ORIGIN} from './referral-environment.js';
 const validEmail=e=>typeof e==='string'&&e.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e.trim());
 const email=e=>e.trim().toLowerCase();
@@ -136,15 +138,20 @@ export async function reconcileReferrals(env){
     db.prepare('INSERT INTO referral_access(token_hash,owner_hash,expires_at,created_at) VALUES(?,?,?,?) '+
      'ON CONFLICT(token_hash) DO UPDATE SET expires_at=MAX(expires_at,excluded.expires_at)')
      .bind(tokenHash,coupon.owner_hash,Date.now()+ACCESS_LIFETIME_MS,createdAt),
+    db.prepare('INSERT INTO referral_coupon_state(coupon_id,notice_balance) SELECT ?,COUNT(*) FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon+
+     ' ON CONFLICT(coupon_id) DO UPDATE SET notice_balance=COALESCE(notice_balance,excluded.notice_balance)')
+     .bind(coupon.coupon_id,coupon.owner_hash),
    ]);
+   const snapshot=await db.prepare('SELECT notice_balance FROM referral_coupon_state WHERE coupon_id=?').bind(coupon.coupon_id).first();
+   const balance=new Intl.NumberFormat('es-ES').format(snapshot.notice_balance*COUPON_CENTS/100);
    const panel=origin+'/recomienda/#acceso='+token,shop=origin+'/cajita/#acceso='+token;
-   const intro='Hemos añadido un descuento de 5 € a tu dirección de correo electrónico.';
+   const intro='Ya tienes '+balance+' € de descuento acumulados en esta dirección de correo electrónico.';
    const reminder='Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.';
-   const thanks='Gracias por formar parte.';
+   const thanks='Gracias por formar parte,';
    const response=await fetch('https://api.resend.com/emails',{
     method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'referral-coupon/'+coupon.coupon_id},
-    body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:'Ya tienes 5 € de descuento en CIM Studio',
+    body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:'Ya tienes '+balance+' € de descuento en CIM Studio',
      text:`${intro}\n\nAhora puedes:\n\n- Consultar mis descuentos: ${panel}\n- Comprar la caja regalo: ${shop}\n\n${reminder}\n\n${thanks}\n\nUn abrazo,\n\nMagda y Cati`,
      html:`<p>${intro}</p><p>Ahora puedes:</p><ul><li><a href="${panel}">Consultar mis descuentos</a></li><li><a href="${shop}">Comprar la caja regalo</a></li></ul><p>${reminder}</p><p>${thanks}</p><p>Un abrazo,</p><p>Magda y Cati</p>`}),
    });
@@ -164,7 +171,7 @@ export async function handleReferralDashboard(request,env){
   const row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first();
   if(!row)throw new Rejection('invalid',403);
   const counts=await db.prepare("SELECT COUNT(CASE WHEN status='confirmed' THEN 1 END) AS confirmed,COUNT(CASE WHEN status='pending' THEN 1 END) AS pending FROM referral_signups WHERE owner_hash=?").bind(owner).first();
-  const coupons=await db.prepare('SELECT COUNT(CASE WHEN redeemed_at IS NULL AND NOT EXISTS(SELECT 1 FROM cajita_reservations r WHERE r.coupon_id=c.coupon_id) THEN 1 END) AS availableCoupons,'+
+  const coupons=await db.prepare('SELECT COUNT(CASE WHEN '+availableCoupon+' THEN 1 END) AS availableCoupons,'+
    'COUNT(redeemed_at) AS usedCoupons FROM referral_coupons c WHERE owner_hash=?').bind(owner).first();
   return json({ok:true,url:origin+'/recomienda/?r='+row.code,...counts,...coupons});
  }catch(e){return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503);}
