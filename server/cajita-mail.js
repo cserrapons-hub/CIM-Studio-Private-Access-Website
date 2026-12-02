@@ -7,8 +7,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
  const customer=session.customer_details?.email?.trim().toLowerCase();
  const preview=order.live===0?referralTest(env):null;
  if(order.live===0&&!preview)return;
- if(!customer||customer.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(customer)||
-  (preview&&(!preview.emails.has(customer)||!preview.emails.has(ordersMailbox))))throw Error('cajita_mail_recipient');
+
  const delivery=order.shipping?'Envío a domicilio':'Recogida en el taller de Sa Pobla';
  const discount=order.coupon_count*500;
  const summary=`Pedido ${order.id}\nCajita de dos tazitas artesanales\nEntrega: ${delivery}\nProducto: ${money(order.subtotal+discount)}\nDescuento (${order.coupon_count} cupones): ${money(discount)}\nTransporte: ${money(order.shipping)}\nTotal pagado (IVA incluido): ${money(order.subtotal+order.shipping)}`;
@@ -20,6 +19,8 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
  const db=env.FORMS_DB;
  for(const [kind,to,subject,body] of notifications){
   if(only&&only!==kind)continue;
+  if(!to||to.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)||
+   (preview&&!preview.emails.has(to)))throw Error('cajita_mail_recipient');
   const sent=await db.prepare('SELECT 1 FROM cajita_order_mail WHERE order_id=? AND kind=?').bind(order.id,kind).first();
   if(sent)continue;
   const response=await fetcher('https://api.resend.com/emails',{

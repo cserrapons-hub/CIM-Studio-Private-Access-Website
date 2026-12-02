@@ -78,3 +78,21 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
  assert.deepEqual(s.forms.sqlite.prepare('SELECT result FROM cajita_production_attempts ORDER BY attempt').all().map(row=>row.result),
   ['receiver_503','receiver_503','receiver_503','delivered']);
 });
+
+test('confirmation status trusts only the stored order on the matching origin',async t=>{
+ const s=await fixture(); t.after(()=>s.close());
+ s.forms.sqlite.exec(readFileSync(new URL('../referrals-migration.sql',import.meta.url),'utf8'));
+ const {onRequest}=await import('../functions/api/cajita/status.js');
+ const origin='https://cim-referrals-test.pages.dev',id=crypto.randomUUID();
+ s.forms.sqlite.prepare('INSERT INTO cajita_orders(id,coupon_count,subtotal,shipping,live,origin,created_at) VALUES(?,0,5000,0,0,?,?)')
+  .run(id,origin,Date.now());
+ const request=(base,headers)=>onRequest({request:new Request(base+'/api/cajita/status?resultado=recibido',{headers}),env:s.env});
+ assert.equal((await request(origin,{})).status,404);
+ assert.equal((await request('https://cimstudio.es',{'X-Cajita-Reference':id})).status,404);
+ const headers={'X-Cajita-Reference':id};
+ assert.equal((await (await request(origin,headers)).json()).state,'open');
+ s.forms.sqlite.prepare("UPDATE cajita_orders SET state='paid' WHERE id=?").run(id);
+ const paid=await request(origin,headers);
+ assert.equal(paid.headers.get('Cache-Control'),'no-store');
+ assert.deepEqual(await paid.json(),{state:'paid',reference:id});
+});

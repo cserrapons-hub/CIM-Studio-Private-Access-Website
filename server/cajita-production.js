@@ -99,7 +99,11 @@ export async function drainCajitaOrders(env,fetcher=fetch,now=Date.now()){
      throw Error('invalid_ack');
     orderId=reply.order_id;
    }
-   await sendCajitaOrderEmails(env,order,session,{kind:'studio',orderUrl:base+'/orders/'+orderId,fetcher});
+   const notifications=await Promise.allSettled([
+    sendCajitaOrderEmails(env,order,session,{kind:'customer',fetcher}),
+    sendCajitaOrderEmails(env,order,session,{kind:'studio',orderUrl:base+'/orders/'+orderId,fetcher}),
+   ]);
+   if(notifications.some(item=>item.status==='rejected'))throw Error('notification_pending');
    delivered++;
   }catch{
    if(result==='delivered')result=orderId?'notification_pending':'delivery_pending';

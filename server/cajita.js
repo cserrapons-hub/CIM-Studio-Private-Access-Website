@@ -1,7 +1,7 @@
 import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
-import {enqueueCajitaOrder,productionSyncEnabled} from './cajita-production.js';
+import {drainCajitaOrders,enqueueCajitaOrder,productionSyncEnabled} from './cajita-production.js';
 import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 export {cajitaPrice} from './cajita-pricing.js';
@@ -83,7 +83,7 @@ export async function handleCajita(request,env){
    'line_items[0][quantity]':'1','metadata[order_id]':id, 'metadata[delivery]':delivery,
    'payment_intent_data[metadata][order_id]':id,'payment_intent_data[metadata][delivery]':delivery,
    'payment_intent_data[metadata][coupon_count]':String(count),
-   success_url:origin+'/cajita/?resultado=recibido',cancel_url:origin+'/cajita/?resultado=cancelado',
+   success_url:origin+'/cajita/confirmacion/',cancel_url:origin+'/cajita/?resultado=cancelado',
   });
   if(productionSyncEnabled(env,origin))params.set('tax_id_collection[enabled]','true');
   if(destination){
@@ -110,7 +110,7 @@ export async function handleCajita(request,env){
  }catch(error){return json({error:error instanceof Rejection?error.code:'unavailable'},error instanceof Rejection?error.status:503);}
 }
 
-export async function handleStripeWebhook(request,env){
+export async function handleStripeWebhook(request,env,waitUntil){
  try{
   if(request.method!=='POST')return json({error:'method'},405);
   // Continue settling existing orders after new checkout is disabled.
@@ -159,7 +159,16 @@ export async function handleStripeWebhook(request,env){
   const sync=paid&&!event.livemode&&productionSyncEnabled(env,order.origin);
   if(sync)statements.push(enqueueCajitaOrder(db,order,session,event));
   await db.batch(statements);
-  if(paid&&env.CAJITA_ORDER_EMAILS_ENABLED==='true'){
+  if(sync&&waitUntil){
+   const work=[];
+   if(env.CAJITA_ORDER_EMAILS_ENABLED==='true'){
+    work.push(sendCajitaOrderEmails(env,order,session,{kind:'customer'})
+     .catch(()=>console.warn('cajita_customer_mail_deferred')));
+   }
+   work.push(drainCajitaOrders(env).catch(()=>console.warn('cajita_sync_deferred')));
+   waitUntil(Promise.all(work));
+  }
+  if(paid&&env.CAJITA_ORDER_EMAILS_ENABLED==='true'&&(!sync||!waitUntil)){
    const settled=await db.prepare("SELECT * FROM cajita_orders WHERE id=? AND stripe_session=? AND state='paid'").bind(id,session.id).first();
    if(settled)await sendCajitaOrderEmails(env,settled,session,sync?{kind:'customer'}:{});
   }

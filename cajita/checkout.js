@@ -48,8 +48,7 @@ async function setup(){
  form.addEventListener('change',refresh);
  const outcome=new URLSearchParams(location.search).get('resultado');
  if(outcome==='recibido'){
-  sessionStorage.removeItem('cajita-attempt');
-  status.textContent='Gracias por tu compra. Enviaremos la confirmación por correo cuando Stripe confirme el pago.';
+  location.replace('/cajita/confirmacion/');
   return;
  }
  if(outcome==='cancelado'){
