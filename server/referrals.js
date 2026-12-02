@@ -123,26 +123,39 @@ export async function reconcileReferrals(env){
   'SELECT c.coupon_id,c.owner_hash,c.kind,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
   'FROM referral_coupons c JOIN referral_signups s ON s.subject_hash=c.source_subject_hash '+
   'JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
-  'WHERE d.coupon_id IS NULL ORDER BY c.created_at LIMIT 10'
+  'LEFT JOIN referral_coupon_notice_members n USING(coupon_id) '+
+  'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) ORDER BY c.created_at,c.coupon_id LIMIT 10'
  ).all()).results;
  for(const coupon of outstanding){
   try{
    const to=await decrypt(env,coupon.email_cipher,coupon.owner_hash);
    if(preview&&!preview.emails.has(to))continue;
-   // Keep Resend's idempotent payload stable if a delivery has to be retried.
+   // Freeze one notice for the recipient's pending coupons. Keep in-flight
+   // notices on their original Resend keys and payloads during retries.
    const token=(await digest(env,'coupon-mail-access',coupon.coupon_id+':'+coupon.owner_hash)).slice(0,48);
    const tokenHash=await digest(env,'token',token),createdAt=now();
    await db.batch([
+    db.prepare(`INSERT OR IGNORE INTO referral_coupon_notice_members(coupon_id,notice_id)
+     SELECT c.coupon_id,? FROM referral_coupons c WHERE c.owner_hash=?
+     AND NOT EXISTS(SELECT 1 FROM referral_coupon_delivery d WHERE d.coupon_id IN (c.coupon_id,?))
+     AND NOT EXISTS(SELECT 1 FROM referral_coupon_notice_members n WHERE n.coupon_id IN (c.coupon_id,?))
+     AND NOT EXISTS(SELECT 1 FROM referral_coupon_state s WHERE s.coupon_id IN (c.coupon_id,?) AND s.notice_balance IS NOT NULL)`)
+     .bind(coupon.coupon_id,coupon.owner_hash,coupon.coupon_id,coupon.coupon_id,coupon.coupon_id),
     db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)')
      .bind(coupon.owner_hash,random(12),coupon.email_cipher,createdAt),
     db.prepare('INSERT INTO referral_access(token_hash,owner_hash,expires_at,created_at) VALUES(?,?,?,?) '+
      'ON CONFLICT(token_hash) DO UPDATE SET expires_at=MAX(expires_at,excluded.expires_at)')
      .bind(tokenHash,coupon.owner_hash,Date.now()+ACCESS_LIFETIME_MS,createdAt),
     db.prepare('INSERT INTO referral_coupon_state(coupon_id,notice_balance) SELECT ?,COUNT(*) FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon+
+     ' HAVING NOT EXISTS(SELECT 1 FROM referral_coupon_notice_members WHERE coupon_id=? AND notice_id<>?)'+
      ' ON CONFLICT(coupon_id) DO UPDATE SET notice_balance=COALESCE(notice_balance,excluded.notice_balance)')
-     .bind(coupon.coupon_id,coupon.owner_hash),
+     .bind(coupon.coupon_id,coupon.owner_hash,coupon.coupon_id,coupon.coupon_id),
    ]);
-   const snapshot=await db.prepare('SELECT notice_balance FROM referral_coupon_state WHERE coupon_id=?').bind(coupon.coupon_id).first();
+   const snapshot=await db.prepare(`SELECT notice_balance FROM referral_coupon_state s WHERE s.coupon_id=?
+    AND NOT EXISTS(SELECT 1 FROM referral_coupon_delivery d WHERE d.coupon_id=s.coupon_id)
+    AND NOT EXISTS(SELECT 1 FROM referral_coupon_notice_members n WHERE n.coupon_id=s.coupon_id AND n.notice_id<>s.coupon_id)`)
+    .bind(coupon.coupon_id).first();
+   if(!snapshot)continue;
    const balance=new Intl.NumberFormat('es-ES').format(snapshot.notice_balance*COUPON_CENTS/100);
    const panel=origin+'/recomienda/#acceso='+token,shop=origin+'/cajita/#acceso='+token;
    const intro='Ya tienes '+balance+' € de descuento acumulados en esta dirección de correo electrónico.';
@@ -160,7 +173,10 @@ export async function reconcileReferrals(env){
      html:`<p>${intro}</p><p>Ahora puedes:</p><ul><li><a href="${panel}">Consultar mis descuentos</a></li><li><a href="${shop}">Comprar la caja regalo</a></li></ul>${nextHtml}<p>${thanks}</p><p>Un abrazo,</p><p>Magda y Cati</p>`}),
    });
    await response.body?.cancel();
-   if(response.ok)await db.prepare('INSERT OR IGNORE INTO referral_coupon_delivery(coupon_id,delivered_at) VALUES(?,?)').bind(coupon.coupon_id,now()).run();
+   if(response.ok)await db.prepare(`INSERT OR IGNORE INTO referral_coupon_delivery(coupon_id,delivered_at)
+    SELECT coupon_id,? FROM referral_coupons WHERE coupon_id=?
+    OR coupon_id IN (SELECT coupon_id FROM referral_coupon_notice_members WHERE notice_id=?)`)
+    .bind(now(),coupon.coupon_id,coupon.coupon_id).run();
   }catch{console.error('referral_coupon_delivery_retry');}
  }
 }

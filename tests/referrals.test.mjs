@@ -48,7 +48,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   method:'POST',headers:{Origin:base,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},
   body:JSON.stringify(data),
  });
- const mail=[],sessions=new Map(),confirmed=new Set(),stripeCalls=[],contactDetails=new Map();
+ const mail=[],sessions=new Map(),confirmed=new Set(),stripeCalls=[],contactDetails=new Map(),acceptedNotices=new Map();
  let retryCoupon=true,failedCoupon=null;
  let retryOrderConfirmation=preview;
  const fetcher=async(url,options)=>{
@@ -86,6 +86,13 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
    if(retryOrderConfirmation&&message.subject.includes('Confirmación de compra')){
     retryOrderConfirmation=false;
     return new Response(null,{status:503});
+   }
+   if(key?.startsWith('referral-coupon/')){
+    if(acceptedNotices.has(key)){
+     assert.deepEqual(message,acceptedNotices.get(key));
+     return Response.json({id:'simulated-replayed-notice'});
+    }
+    acceptedNotices.set(key,message);
    }
    mail.push(message);
    return Response.json({id:'simulation-'+mail.length});
@@ -305,6 +312,20 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.ok(notice.text.startsWith('Ya tienes '+total+' € de descuento acumulados en esta dirección de correo electrónico.'));
  }
  assert.equal((await (await dashboard()).json()).availableCoupons,5);
+ const emailsBeforeBatch=mail.length,deliveryBeforeBatch=rows('referral_coupon_delivery').length;
+ seedCoupon();
+ seedCoupon();
+ retryCoupon=true;
+ await reconcileReferrals(env);
+ assert.equal(mail.length,emailsBeforeBatch);
+ const grouped=rows('referral_coupon_notice_members').filter(row=>row.notice_id===failedCoupon.key.split('/')[1]);
+ assert.equal(grouped.length,2);
+ await Promise.all([reconcileReferrals(env),reconcileReferrals(env)]);
+ await reconcileReferrals(env);
+ assert.equal(mail.length,emailsBeforeBatch+1);
+ assert.equal(mail.at(-1).subject,'Ya tienes 35 € de descuento en CIM Studio');
+ assert.equal(rows('referral_coupon_delivery').length,deliveryBeforeBatch+4);
+ assert.equal((await (await dashboard()).json()).availableCoupons,7);
  const referredAccess=couponLinks.get(referred);
  const before=await (await dashboard(referredAccess)).json();
  const ownersBefore=rows('referral_owners').length,couponsBefore=rows('referral_coupons').length;
