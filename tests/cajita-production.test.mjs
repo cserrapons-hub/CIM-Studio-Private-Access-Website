@@ -6,6 +6,7 @@ import {fixture} from './helpers/launch-fixture.mjs';
 import {handleStripeWebhook} from '../server/cajita.js';
 import {drainCajitaOrders} from '../server/cajita-production.js';
 import {controlledTestBoundary} from '../server/controlled-test.js';
+import {sendCajitaOrderEmails} from '../server/cajita-mail.js';
 
 test('paid Cajita remains queued through receiver outage and replay, and emails have separate timing',async t=>{
  const s=await fixture(); t.after(()=>s.close());
@@ -90,8 +91,32 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
  assert.equal(mails.length,3);
  assert.match(mails[2].text,/Prueba Local/);
  assert.match(mails[2].text,/isolated-cim\.example\.test\/orders\/\d+/);
+ for(const message of [mails[0],mails[2]]){
+  assert.match(message.text,/Dirección de envío: Carrer 1 · 07420 Sa Pobla · ES/);
+  assert.ok(message.text.includes('Correo electrónico: '+billingEmail));
+  assert.match(message.text,/1 × Caja regalo CIM Studio/);
+ }
+ assert.doesNotMatch(mails[0].text,/isolated-cim\.example\.test/);
  assert.deepEqual(s.forms.sqlite.prepare('SELECT result FROM cajita_production_attempts ORDER BY attempt').all().map(row=>row.result),
   ['receiver_503','receiver_503','receiver_503','delivered']);
+});
+
+test('pickup confirmations use the live buyer email and omit empty shipping details',async t=>{
+ const s=await fixture(); t.after(()=>s.close());
+ s.forms.sqlite.exec(readFileSync(new URL('../referrals-migration.sql',import.meta.url),'utf8'));
+ const order={id:crypto.randomUUID(),live:1,shipping:0,subtotal:4500,coupon_count:1,owner_hash:'unused',origin:'https://cimstudio.es'};
+ s.forms.sqlite.prepare("INSERT INTO cajita_orders(id,live,shipping,subtotal,coupon_count,origin,created_at,state) VALUES(?,1,0,4500,1,?,?,'paid')")
+  .run(order.id,order.origin,Date.now());
+ const sent=[];
+ const session={id:'cs_live_example',customer_details:{name:'Nombre Comprador',email:'comprador@example.test',address:{line1:'Carrer 1',city:'Sa Pobla',postal_code:'07420',country:'ES'}}};
+ const options={kind:'customer',fetcher:async(_url,request)=>{sent.push(JSON.parse(request.body));return new Response(null,{status:200})}};
+ await sendCajitaOrderEmails(s.env,order,session,options);
+ await sendCajitaOrderEmails(s.env,order,session,options);
+ assert.equal(sent.length,1);
+ assert.deepEqual(sent[0].to,['comprador@example.test']);
+ assert.match(sent[0].text,/Recogida en el taller de Sa Pobla/);
+ assert.match(sent[0].text,/Dirección de facturación: Carrer 1/);
+ assert.doesNotMatch(sent[0].text,/Dirección de envío|Pedido en CIM Production|undefined|null/);
 });
 
 test('confirmation status trusts only the stored order on the matching origin',async t=>{

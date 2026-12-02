@@ -3,18 +3,39 @@ import {referralOwnerEmail} from './referrals.js';
 
 const ordersMailbox='pedidos@cimstudio.es';
 const money=cents=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(cents/100);
+const parts=(...values)=>[...new Set(values.map(value=>value?.trim()).filter(Boolean))].join(' · ');
+const address=a=>a?parts(a.line1,a.line2,parts(a.postal_code,a.city).replace(' · ',' '),a.state,a.country):'';
 
-export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUrl,fetcher=fetch}={}){
+export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUrl,shipping,fetcher=fetch}={}){
  const customer=session.customer_details?.email?.trim().toLowerCase();
  const preview=order.live===0?referralTest(env):null;
  if(order.live===0&&!preview)return;
 
  const delivery=order.shipping?'Envío a domicilio':'Recogida en el taller de Sa Pobla';
  const discount=order.coupon_count*500;
- const summary=`Pedido ${order.id}\nCajita de dos tazitas artesanales\nEntrega: ${delivery}\nProducto: ${money(order.subtotal+discount)}\nDescuento (${order.coupon_count} cupones): ${money(discount)}\nTransporte: ${money(order.shipping)}\nTotal pagado (IVA incluido): ${money(order.subtotal+order.shipping)}`;
+ const buyer=session.customer_details??{};
+ const name=parts(buyer.business_name,buyer.individual_name,buyer.business_name?null:buyer.name);
+ const destination=shipping??session.collected_information?.shipping_details??session.shipping_details;
+ const total=order.subtotal+order.shipping;
+ const deliveryAddress=order.shipping?address(destination?.address):'';
+ const billing=address(buyer.address);
+ const summary=[
+  `Pedido ${order.id}`,
+  name&&`Cliente: ${name}`,
+  customer&&`Correo electrónico: ${customer}`,
+  buyer.phone?.trim()&&`Teléfono: ${buyer.phone.trim()}`,
+  buyer.tax_ids?.[0]?.value&&`NIF: ${buyer.tax_ids[0].value}`,
+  billing&&billing!==deliveryAddress&&`Dirección de facturación: ${billing}`,
+  `Producto: 1 × Caja regalo CIM Studio · dos tazas — ${money(order.subtotal+discount)}`,
+  `Descuento (${order.coupon_count} ${order.coupon_count===1?'cupón':'cupones'}): ${money(discount)}`,
+  `Transporte: ${money(order.shipping)}`,
+  `Total pagado (IVA incluido): ${money(total)}`,
+  `Entrega: ${delivery}`,
+  deliveryAddress&&`Dirección de envío: ${parts(destination.name===buyer.name||destination.name===buyer.individual_name?null:destination.name,deliveryAddress)}`,
+ ].filter(Boolean).join('\n');
  const prefix=preview?'[Sandbox] ':'';
  const notifications=[
-  ['studio',ordersMailbox,orderUrl?'Nuevo pedido web — Caja regalo — '+order.id:'Nuevo pedido pagado de CIM Studio',orderUrl?`${summary}\nCliente: ${session.customer_details.name}\nCantidad: 1 caja\nPedido en CIM Production: ${orderUrl}`:`${summary}\n\nSesión de Stripe: ${session.id}\nConsulta en Stripe el correo del cliente y, para envío, la dirección en el pago asociado.`],
+  ['studio',ordersMailbox,orderUrl?'Nuevo pedido web — Caja regalo — '+order.id:'Nuevo pedido pagado de CIM Studio',orderUrl?`${summary}\n\nPedido en CIM Production: ${orderUrl}`:`${summary}\n\nSesión de Stripe: ${session.id}`],
   ['customer',customer,'Confirmación de compra de CIM Studio',`Gracias por tu compra.\n\n${summary}\n\nPara consultar tu pedido, coordinar la recogida o solicitar una devolución, escribe a ${ordersMailbox} indicando su referencia.\nCondiciones de compra y privacidad: ${order.origin}/cajita/#condiciones`],
  ];
  const db=env.FORMS_DB;

@@ -29,6 +29,19 @@ async function stripe(env,path,fetcher){
  return response.json();
 }
 
+export async function sendCajitaCustomerConfirmation(env,order,session,fetcher=fetch){
+ let shipping;
+ if(order.shipping){
+  if(!payId.test(session.payment_intent||''))throw Error('invalid_stripe_purchase');
+  const payment=await stripe(env,'payment_intents/'+session.payment_intent,fetcher);
+  if(payment.id!==session.payment_intent||payment.livemode!==false||payment.status!=='succeeded'||
+   payment.currency!=='eur'||payment.amount_received!==order.subtotal+order.shipping||
+   payment.metadata?.order_id!==order.id||!payment.shipping?.address)throw Error('invalid_stripe_purchase');
+  shipping=payment.shipping;
+ }
+ return sendCajitaOrderEmails(env,order,session,{kind:'customer',shipping,fetcher});
+}
+
 function destination(env){
  const url=new URL(env.CAJITA_PRODUCTION_URL);
  if(url.protocol!=='https:'||url.host==='cim-production-demo.onrender.com'||url.username||url.password||
@@ -61,7 +74,8 @@ function purchasePayload(order,row,{session,payment,total}){
   reference:order.id,stripe_session:session.id,stripe_payment:payment.id,
   paid_at:new Date(row.paid_at*1000).toISOString(),live:false,currency:'eur',sku:'cajita-two-mugs',quantity:1,
   delivery:order.shipping?'shipping':'pickup',
-  customer:{name:buyer.name,email:buyer.email,phone:buyer.phone||'',tax_id:buyer.tax_ids?.[0]?.value||'',billing:cleanAddress(buyer.address)},
+  customer:{name:buyer.name,email:buyer.email,phone:buyer.phone||'',tax_id:buyer.tax_ids?.[0]?.value||'',billing:cleanAddress(buyer.address),
+   ...(buyer.business_name?{company:buyer.business_name}:{}),...(buyer.individual_name?{contact:buyer.individual_name}:{})},
   destination:order.shipping?{...cleanAddress(shipping.address),name:shipping.name}:null,
   original:order.subtotal+discount,discount,shipping:order.shipping,vat_rate:21,base,vat:total-base,total,paid:payment.amount_received,
  };
@@ -89,7 +103,8 @@ export async function drainCajitaOrders(env,fetcher=fetch,now=Date.now()){
    if(!order||order.origin!==origin)throw Error('invalid_order_state');
    const purchase=await verifyPayment(env,order,row,fetcher);
    const {session}=purchase;
-   customerMail=sendCajitaOrderEmails(env,order,session,{kind:'customer',fetcher}).then(()=>true,()=>false);
+   const shipping=purchase.payment.shipping;
+   customerMail=sendCajitaOrderEmails(env,order,session,{kind:'customer',shipping,fetcher}).then(()=>true,()=>false);
    const base=destination(env);
    if(!orderId){
     const payload=purchasePayload(order,row,purchase);
@@ -107,7 +122,7 @@ export async function drainCajitaOrders(env,fetcher=fetch,now=Date.now()){
      throw Error('invalid_ack');
     orderId=reply.order_id;
    }
-   await sendCajitaOrderEmails(env,order,session,{kind:'studio',orderUrl:base+'/orders/'+orderId,fetcher});
+   await sendCajitaOrderEmails(env,order,session,{kind:'studio',shipping,orderUrl:base+'/orders/'+orderId,fetcher});
    if(!await customerMail)throw Error('notification_pending');
    delivered++;
   }catch{

@@ -1,7 +1,7 @@
 import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
-import {drainCajitaOrders,enqueueCajitaOrder,productionSyncEnabled} from './cajita-production.js';
+import {drainCajitaOrders,enqueueCajitaOrder,productionSyncEnabled,sendCajitaCustomerConfirmation} from './cajita-production.js';
 import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 export {cajitaPrice} from './cajita-pricing.js';
@@ -162,7 +162,7 @@ export async function handleStripeWebhook(request,env,waitUntil){
   if(sync&&waitUntil){
    const work=[];
    if(env.CAJITA_ORDER_EMAILS_ENABLED==='true'){
-    work.push(sendCajitaOrderEmails(env,order,session,{kind:'customer'})
+    work.push(sendCajitaCustomerConfirmation(env,order,session)
      .catch(()=>console.warn('cajita_customer_mail_deferred')));
    }
    work.push(drainCajitaOrders(env).catch(()=>console.warn('cajita_sync_deferred')));
@@ -170,7 +170,10 @@ export async function handleStripeWebhook(request,env,waitUntil){
   }
   if(paid&&env.CAJITA_ORDER_EMAILS_ENABLED==='true'&&(!sync||!waitUntil)){
    const settled=await db.prepare("SELECT * FROM cajita_orders WHERE id=? AND stripe_session=? AND state='paid'").bind(id,session.id).first();
-   if(settled)await sendCajitaOrderEmails(env,settled,session,sync?{kind:'customer'}:{});
+   if(settled){
+    if(sync)await sendCajitaCustomerConfirmation(env,settled,session);
+    else await sendCajitaOrderEmails(env,settled,session);
+   }
   }
   return new Response(null,{status:204});
  }catch{return json({error:'unavailable'},503);}
