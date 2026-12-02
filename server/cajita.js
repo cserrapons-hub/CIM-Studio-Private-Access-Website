@@ -39,7 +39,8 @@ export async function handleCajita(request,env){
   const origin=new URL(request.url).origin;
   const mode=checkoutMode(env,origin);
   const offer=cajitaOffer(),{price}=offer;
-  if(request.method==='GET')return json({available:mode!==null,test:mode==='test',...offer});
+  if(request.method==='GET')return json({available:mode!==null,test:mode==='test',
+   businessTaxDetails:productionSyncEnabled(env,origin),...offer});
   if(request.method!=='POST')return json({error:'method'},405);
   if(!mode)throw new Rejection('unavailable',503);
   const live=Number(mode==='live');

@@ -21,6 +21,7 @@ async function setup(){
  document.querySelector('#price').textContent=money(offer.price)+' (IVA incluido)';
  if(!offer.available){status.textContent='La compra aún no está disponible.';return;}
  if(offer.test)status.textContent='Modo de prueba de Stripe.';
+ document.querySelector('#invoice-guidance').hidden=!offer.businessTaxDetails;
  if(access){
   const panel=await fetch('/api/referrals/dashboard',{headers:{'X-Referral-Access':access}});
   if(panel.ok){
