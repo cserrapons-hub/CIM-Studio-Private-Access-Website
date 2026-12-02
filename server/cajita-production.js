@@ -37,7 +37,7 @@ function destination(env){
  return url.origin;
 }
 
-export async function makePurchase(env,order,row,fetcher=fetch){
+async function verifyPayment(env,order,row,fetcher){
  if(!sessionId.test(row.stripe_session)||!payId.test(row.stripe_payment))throw Error('invalid_stripe_purchase');
  const session=await stripe(env,'checkout/sessions/'+row.stripe_session,fetcher);
  const payment=await stripe(env,'payment_intents/'+row.stripe_payment,fetcher);
@@ -47,20 +47,24 @@ export async function makePurchase(env,order,row,fetcher=fetch){
   session.amount_total!==total||payment.id!==row.stripe_payment||payment.livemode!==false||
   payment.status!=='succeeded'||payment.currency!=='eur'||payment.amount_received!==total||
   payment.metadata?.order_id!==order.id)throw Error('invalid_stripe_purchase');
+ return {session,payment,total};
+}
+
+function purchasePayload(order,row,{session,payment,total}){
  const buyer=session.customer_details;
  const shipping=payment.shipping;
  const discount=order.coupon_count*500;
  if(!buyer?.name||!buyer.email||!buyer.address||(order.shipping&&(!shipping?.name||!shipping.address)))
   throw Error('missing_stripe_details');
  const base=Math.floor((total*100+60)/121);
- return {session,payload:{
+ return {
   reference:order.id,stripe_session:session.id,stripe_payment:payment.id,
   paid_at:new Date(row.paid_at*1000).toISOString(),live:false,currency:'eur',sku:'cajita-two-mugs',quantity:1,
   delivery:order.shipping?'shipping':'pickup',
   customer:{name:buyer.name,email:buyer.email,phone:buyer.phone||'',tax_id:buyer.tax_ids?.[0]?.value||'',billing:cleanAddress(buyer.address)},
   destination:order.shipping?{...cleanAddress(shipping.address),name:shipping.name}:null,
   original:order.subtotal+discount,discount,shipping:order.shipping,vat_rate:21,base,vat:total-base,total,paid:payment.amount_received,
- }};
+ };
 }
 
 function cleanAddress(address){
@@ -70,7 +74,7 @@ function cleanAddress(address){
 export async function drainCajitaOrders(env,fetcher=fetch,now=Date.now()){
  const origin=env.CAJITA_TEST_ORIGIN;
  if(!productionSyncEnabled(env,origin)||!referralTest(env))return {delivered:0,pending:0};
- const base=destination(env),db=env.FORMS_DB;
+ const db=env.FORMS_DB;
  const {results}=await db.prepare(`SELECT * FROM cajita_production_sync
   WHERE delivered_at IS NULL AND next_attempt<=? AND lease_until<=? ORDER BY paid_at LIMIT 8`).bind(now,now).all();
  let delivered=0;
@@ -80,11 +84,15 @@ export async function drainCajitaOrders(env,fetcher=fetch,now=Date.now()){
    WHERE order_id=? AND delivered_at IS NULL AND lease_until<=?`).bind(token,now+90000,row.order_id,now).run();
   if(!claim.meta.changes)continue;
   const order=await db.prepare("SELECT * FROM cajita_orders WHERE id=? AND state='paid' AND live=0").bind(row.order_id).first();
-  let orderId=row.production_order_id,result='delivered',alerted=row.alerted_at;
+  let orderId=row.production_order_id,result='delivered',alerted=row.alerted_at,customerMail;
   try{
    if(!order||order.origin!==origin)throw Error('invalid_order_state');
-   const {payload,session}=await makePurchase(env,order,row,fetcher);
+   const purchase=await verifyPayment(env,order,row,fetcher);
+   const {session}=purchase;
+   customerMail=sendCajitaOrderEmails(env,order,session,{kind:'customer',fetcher}).then(()=>true,()=>false);
+   const base=destination(env);
    if(!orderId){
+    const payload=purchasePayload(order,row,purchase);
     const response=await fetcher(base+'/api/web-orders/v1',{
      method:'POST',redirect:'manual',signal:AbortSignal.timeout(6000),
      headers:{Authorization:'Bearer '+env.CAJITA_PRODUCTION_SECRET,'Content-Type':'application/json'},
@@ -99,13 +107,11 @@ export async function drainCajitaOrders(env,fetcher=fetch,now=Date.now()){
      throw Error('invalid_ack');
     orderId=reply.order_id;
    }
-   const notifications=await Promise.allSettled([
-    sendCajitaOrderEmails(env,order,session,{kind:'customer',fetcher}),
-    sendCajitaOrderEmails(env,order,session,{kind:'studio',orderUrl:base+'/orders/'+orderId,fetcher}),
-   ]);
-   if(notifications.some(item=>item.status==='rejected'))throw Error('notification_pending');
+   await sendCajitaOrderEmails(env,order,session,{kind:'studio',orderUrl:base+'/orders/'+orderId,fetcher});
+   if(!await customerMail)throw Error('notification_pending');
    delivered++;
   }catch{
+   await customerMail;
    if(result==='delivered')result=orderId?'notification_pending':'delivery_pending';
    if(attempt>=3&&!alerted&&order){
     try{await sendCajitaSyncAlert(env,order,fetcher);alerted=now;}catch{/* Retry the alert on the next attempt. */}

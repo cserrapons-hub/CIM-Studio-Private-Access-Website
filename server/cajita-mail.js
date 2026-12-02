@@ -1,4 +1,5 @@
 import {referralTest} from './referral-environment.js';
+import {referralOwnerEmail} from './referrals.js';
 
 const ordersMailbox='pedidos@cimstudio.es';
 const money=cents=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(cents/100);
@@ -17,12 +18,21 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
   ['customer',customer,'Confirmación de compra de CIM Studio',`Gracias por tu compra.\n\n${summary}\n\nPara consultar tu pedido, coordinar la recogida o solicitar una devolución, escribe a ${ordersMailbox} indicando su referencia.\nCondiciones de compra y privacidad: ${order.origin}/cajita/#condiciones`],
  ];
  const db=env.FORMS_DB;
- for(const [kind,to,subject,body] of notifications){
+ for(const [kind,address,subject,body] of notifications){
   if(only&&only!==kind)continue;
-  if(!to||to.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)||
-   (preview&&!preview.emails.has(to)&&!(kind==='customer'&&to===env.CAJITA_SANDBOX_TEST_BUYER?.trim().toLowerCase())))throw Error('cajita_mail_recipient');
   const sent=await db.prepare('SELECT 1 FROM cajita_order_mail WHERE order_id=? AND kind=?').bind(order.id,kind).first();
   if(sent)continue;
+  let to=address;
+  const designated=env.CAJITA_SANDBOX_TEST_BUYER?.trim().toLowerCase();
+  if(preview&&kind==='customer'&&order.coupon_count>0&&order.owner_hash&&
+   !preview.emails.has(to)&&!(designated&&to===designated)){
+   // Sandbox Checkout can supply an autofilled billing email. Keep the receipt
+   // inside the allowlist by using the authenticated coupon account.
+   const ownerEmail=await referralOwnerEmail(env,order.owner_hash);
+   if(preview.emails.has(ownerEmail))to=ownerEmail;
+  }
+  if(!to||to.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)||
+   (preview&&!preview.emails.has(to)&&!(kind==='customer'&&to===designated)))throw Error('cajita_mail_recipient');
   const response=await fetcher('https://api.resend.com/emails',{
    method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
    headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'cajita-order/'+order.id+'/'+kind},

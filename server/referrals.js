@@ -21,6 +21,10 @@ async function challenge(request,env,token,action){if(typeof token!=='string'||t
 export async function throttle(request,env,purpose){const ip=request.headers.get('CF-Connecting-IP');if(!ip)throw new Rejection('unavailable',503);const bucket=Math.floor(Date.now()/3600000),key=await digest(env,'rate',purpose+':'+ip+':'+bucket);const row=await database(env).prepare('INSERT INTO form_rate_limits(id,count,expires_at) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count').bind(key,(bucket+1)*3600000).first();if(row.count>5)throw new Rejection('rate',429)}
 async function encrypt(env,value,context){const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(env.NEWSLETTER_DATA_KEY),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(context)},key,new TextEncoder().encode(value));return btoa(String.fromCharCode(...iv))+'.'+btoa(String.fromCharCode(...new Uint8Array(data)))}
 async function decrypt(env,value,context){const [a,b]=value.split('.'),key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(env.NEWSLETTER_DATA_KEY),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);const iv=Uint8Array.from(atob(a),c=>c.charCodeAt(0)),cipher=Uint8Array.from(atob(b),c=>c.charCodeAt(0));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(context)},key,cipher))}
+export async function referralOwnerEmail(env,owner){
+ const row=await database(env).prepare('SELECT email_cipher FROM referral_owners WHERE owner_hash=?').bind(owner).first();
+ return row ? decrypt(env,row.email_cipher,owner) : null;
+}
 async function mail(env,to,subject,text){
  const response=await fetch('https://api.resend.com/emails',{
   method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},

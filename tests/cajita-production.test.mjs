@@ -13,7 +13,7 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
   s.forms.sqlite.exec(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
  }
  const origin='https://cim-referrals-test.pages.dev',receiver='https://isolated-cim.example.test';
- const email='person@example.test',secret='test-only-'.repeat(5);
+ const email='person+referral@example.test',billingEmail='billing@example.test',secret='test-only-'.repeat(5);
  const env={...s.env,CAJITA_PRODUCTION_SYNC:'test',CAJITA_PRODUCTION_URL:receiver,CAJITA_PRODUCTION_SECRET:secret,
   CAJITA_TEST_ORIGIN:origin,CAJITA_ORDER_EMAILS_ENABLED:'true',STRIPE_WEBHOOK_SECRET:'whsec_simulated',
   STRIPE_SECRET_KEY:'sk_test_simulated',REFERRALS_TEST_MODE:'true',CONTROLLED_TEST_MODE:'true',
@@ -22,14 +22,19 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
  const id=crypto.randomUUID(),stripe_session='cs_test_ValidSession',stripe_payment='pi_ValidPayment';
  const address={line1:'Carrer 1',city:'Sa Pobla',postal_code:'07420',country:'ES'};
  const session={id:stripe_session,payment_intent:stripe_payment,livemode:false,metadata:{order_id:id},
-  payment_status:'paid',currency:'eur',amount_total:5540,customer_details:{name:'Prueba Local',email,address}};
+  payment_status:'paid',currency:'eur',amount_total:5540,customer_details:{name:'Prueba Local',email:billingEmail,address}};
  const payment={id:stripe_payment,livemode:false,status:'succeeded',currency:'eur',amount_received:5540,
   metadata:{order_id:id},shipping:{name:'Prueba Local',address}};
  const second=Math.floor(Date.now()/1000);
- s.forms.sqlite.prepare('INSERT INTO cajita_orders(id,coupon_count,subtotal,shipping,live,origin,created_at,stripe_session) VALUES(?,2,4000,1540,0,?,?,?)')
-  .run(id,origin,Date.now(),stripe_session);
+ const owner='test-referral-owner',iv=new Uint8Array(12);
+ const key=await crypto.subtle.importKey('raw',Buffer.from(env.NEWSLETTER_DATA_KEY,'base64'),'AES-GCM',false,['encrypt']);
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:Buffer.from(owner)},key,Buffer.from(email));
+ s.forms.sqlite.prepare('INSERT INTO referral_owners VALUES(?,?,?,?)')
+  .run(owner,'test-referral-code',Buffer.from(iv).toString('base64')+'.'+Buffer.from(cipher).toString('base64'),new Date().toISOString());
+ s.forms.sqlite.prepare('INSERT INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,stripe_session) VALUES(?,?,2,4000,1540,0,?,?,?)')
+  .run(id,owner,origin,Date.now(),stripe_session);
  const originalFetch=globalThis.fetch,mails=[];
- let simulatedFailure=true,dispatches=0;
+ let simulatedFailure=true,dispatches=0,customerAttempts=0;
  const fetcher=async(url,options)=>{
   if(url.endsWith('/checkout/sessions/'+stripe_session))return Response.json(session);
   if(url.endsWith('/payment_intents/'+stripe_payment))return Response.json(payment);
@@ -39,12 +44,19 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
    const payload=JSON.parse(options.body);
    assert.deepEqual([payload.original,payload.discount,payload.shipping,payload.total,payload.paid],[5000,1000,1540,5540,5540]);
    assert.equal(payload.base+payload.vat,5540);
+   assert.equal(payload.customer.email,billingEmail);
    if(simulatedFailure)return new Response(null,{status:503});
    if(process.env.CIM_LOCAL_RECEIVER)return originalFetch(process.env.CIM_LOCAL_RECEIVER+'/api/web-orders/v1',options);
    return Response.json({order_id:12,path:'/orders/12'},{status:201});
   }
   assert.equal(url,'https://api.resend.com/emails');
-  mails.push(JSON.parse(options.body));
+  const message=JSON.parse(options.body);
+  if(message.subject.includes('Confirmación de compra')){
+   assert.deepEqual(message.to,[email]);
+   assert.equal(options.headers['Idempotency-Key'],'cajita-order/'+id+'/customer');
+   if(++customerAttempts===1)return new Response(null,{status:503});
+  }
+  mails.push(message);
   return new Response(null,{status:200});
  };
  globalThis.fetch=fetcher;t.after(()=>{globalThis.fetch=originalFetch});
@@ -58,12 +70,14 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
  assert.equal((await webhook('checkout.session.completed',{payment_status:'unpaid'})).status,409);
  assert.equal((await webhook('payment_intent.payment_failed')).status,204);
  assert.equal(s.forms.sqlite.prepare('SELECT count(*) n FROM cajita_production_sync').get().n,0);
- for(let i=0;i<2;i++)assert.equal((await webhook('checkout.session.completed')).status,204);
- assert.equal(mails.length,1);
- assert.equal(mails[0].to[0],email);
+ assert.equal((await webhook('checkout.session.completed')).status,503);
+ assert.equal(mails.length,0);
  assert.equal(s.forms.sqlite.prepare('SELECT count(*) n FROM cajita_production_sync').get().n,1);
  let now=Date.now()+1000;
  assert.deepEqual(await drainCajitaOrders(env,fetcher,now),{delivered:0,pending:1});
+ assert.equal(mails.length,1);
+ assert.deepEqual(mails[0].to,[email]);
+ assert.equal((await webhook('checkout.session.completed')).status,204);
  assert.deepEqual(await drainCajitaOrders(env,fetcher,now+30000),{delivered:0,pending:1});
  assert.deepEqual(await drainCajitaOrders(env,fetcher,now+90000),{delivered:0,pending:1});
  assert.equal(mails.length,2);
@@ -72,6 +86,7 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
  assert.deepEqual(await drainCajitaOrders(env,fetcher,now+210000),{delivered:1,pending:0});
  assert.deepEqual(await drainCajitaOrders(env,fetcher,now+300000),{delivered:0,pending:0});
  assert.equal(dispatches,4);
+ assert.equal(customerAttempts,2);
  assert.equal(mails.length,3);
  assert.match(mails[2].text,/Prueba Local/);
  assert.match(mails[2].text,/isolated-cim\.example\.test\/orders\/\d+/);
