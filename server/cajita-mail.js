@@ -20,7 +20,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
  for(const [kind,to,subject,body] of notifications){
   if(only&&only!==kind)continue;
   if(!to||to.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)||
-   (preview&&!preview.emails.has(to)))throw Error('cajita_mail_recipient');
+   (preview&&!preview.emails.has(to)&&!(kind==='customer'&&to===env.CAJITA_SANDBOX_TEST_BUYER?.trim().toLowerCase())))throw Error('cajita_mail_recipient');
   const sent=await db.prepare('SELECT 1 FROM cajita_order_mail WHERE order_id=? AND kind=?').bind(order.id,kind).first();
   if(sent)continue;
   const response=await fetcher('https://api.resend.com/emails',{
