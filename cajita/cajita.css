@@ -9,7 +9,7 @@
 .cajita-buy label{display:block;margin-top:1rem}
 .cajita-buy select,.cajita-buy input{width:100%}
 .cajita-buy fieldset{margin-top:1rem;border:0;padding:0}
-.cajita-buy dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem 1rem;margin:1.5rem 0;padding:1rem 0;border-block:1px solid var(--line)}
+.cajita-buy dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:.45rem 1rem;margin:1.5rem 0;padding:1rem 0;border-block:1px solid var(--line)}
 .cajita-buy dd{margin:0;text-align:right}
 .cajita-story{display:grid;gap:clamp(3rem,8vw,7rem);padding:clamp(2rem,6vw,5rem) 0;border-top:1px solid var(--line)}
 .cajita-story section,#condiciones{width:min(100%,720px);margin-inline:auto}
@@ -17,7 +17,8 @@
 .cajita-story p{font-size:clamp(1rem,1.6vw,1.25rem);line-height:1.65;margin:.5rem 0}
 .story-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:2rem 0}
 .story-pair img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
-.story-pair .story-wool{object-position:49% 53%}
+.story-pair span{overflow:hidden}
+.story-pair .story-wool{object-position:49% 53%;transform:scale(1.45);transform-origin:49% 52%}
 .story-pair .story-serra{object-position:52% 56%}
 #condiciones{border-top:1px solid var(--line);padding-top:2rem}
 @media(max-width:720px){.cajita-hero{grid-template-columns:1fr;gap:24px}.cajita-cover{aspect-ratio:5/4}.site-header img{width:106px}}
