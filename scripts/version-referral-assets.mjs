@@ -1,9 +1,20 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { posix } from 'node:path';
 
 for (const entry of ['public/recomienda/index.html', 'public/recomienda/confirmacion/index.html', 'public/cajita/index.html', 'public/cajita/confirmacion/index.html']) {
-  const html = await readFile(entry, 'utf8');
+  let html = await readFile(entry, 'utf8');
+  if (entry === 'public/cajita/index.html') {
+    for (const [slot, filename] of [['hand', 'taza-en-mano.webp'], ['seal', 'taza-sello-cabra.webp']]) {
+      try {
+        await copyFile('cajita/' + filename, 'public/cajita/' + filename);
+      } catch (error) {
+        if (error.code === 'ENOENT') continue;
+        throw error;
+      }
+      html = html.replace(new RegExp('<template id="cajita-photo-' + slot + '">([^<]*<img[^>]+>)</template>'), '$1');
+    }
+  }
   const references = [...html.matchAll(/\b(?:href|src)="(\/(?!\/)[^"?#]+\.(?:css|js))"/g)];
   const versions = new Map();
   for (const [, url] of references) {
