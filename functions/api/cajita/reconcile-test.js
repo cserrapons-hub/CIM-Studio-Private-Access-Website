@@ -1,0 +1,14 @@
+import {drainCajitaOrders} from '../../../server/cajita-production.js';
+
+export async function onRequest({request,env}){
+ const secret=env.CAJITA_SYNC_CRON_SECRET;
+ if(request.method!=='POST'||new URL(request.url).origin!==env.CAJITA_TEST_ORIGIN||
+    typeof secret!=='string'||secret.length<32)return new Response(null,{status:404});
+ const expected='Bearer '+secret,actual=request.headers.get('Authorization')||'';
+ if(actual.length!==expected.length)return new Response(null,{status:403});
+ let difference=0;
+ for(let i=0;i<expected.length;i++)difference|=expected.charCodeAt(i)^actual.charCodeAt(i);
+ if(difference)return new Response(null,{status:403});
+ try{return Response.json(await drainCajitaOrders(env),{headers:{'Cache-Control':'no-store'}});}
+ catch{return new Response(null,{status:503});}
+}

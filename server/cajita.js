@@ -1,7 +1,8 @@
 import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
-import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
+import {drainCajitaOrders,enqueueCajitaOrder,productionSyncEnabled,sendCajitaCustomerConfirmation} from './cajita-production.js';
+import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 export {cajitaPrice} from './cajita-pricing.js';
 
@@ -37,52 +38,63 @@ export async function handleCajita(request,env){
  try{
   const origin=new URL(request.url).origin;
   const mode=checkoutMode(env,origin);
-  const offer=cajitaOffer(),{price}=offer;
-  if(request.method==='GET')return json({available:mode!==null,test:mode==='test',...offer});
+  const at=Date.now(),offer=cajitaOffer(at),{price}=offer;
+  if(request.method==='GET')return json({available:mode!==null,test:mode==='test',
+   businessTaxDetails:productionSyncEnabled(env,origin),...offer});
   if(request.method!=='POST')return json({error:'method'},405);
   if(!mode)throw new Rejection('unavailable',503);
   const live=Number(mode==='live');
   if(request.headers.get('Origin')!==origin||request.headers.get('Sec-Fetch-Site')==='cross-site')throw new Rejection('origin',403);
-  const {id,count,delivery,access,shipTo,total}=await readJson(request);
+  const {id,count,delivery,access,shipTo,total,pickupWindow}=await readJson(request);
   if(typeof id!=='string'||!UUID.test(id)||!Number.isInteger(count)||count<0||count>MAX_COUPONS||
    !['pickup','shipping'].includes(delivery)||!Number.isInteger(total))
    throw new Rejection('invalid');
   const destination=delivery==='shipping'?shippingDetails(shipTo):null;
   const shipping=destination?SHIPPING_CENTS:0;
-  const subtotal=price-COUPON_CENTS*count;
-  if(total!==subtotal+shipping)throw new Rejection('price_changed',409);
+  const subtotal=total-shipping,discount=price-subtotal;
+  if(subtotal<=0)throw new Rejection('price_changed',409);
+  const db=env.FORMS_DB;
+  const existing=await db.prepare('SELECT pickup_window FROM cajita_orders WHERE id=?').bind(id).first();
+  const pickup=delivery==='pickup'?(existing?existing.pickup_window:offer.pickupWindow):null;
+  if(pickupWindow!==undefined&&pickupWindow!==pickup)throw new Rejection('pickup_changed',409);
+  if(!existing&&(discount<count*LEGACY_COUPON_CENTS||discount>count*COUPON_CENTS))throw new Rejection('price_changed',409);
   await throttle(request,env,'checkout');
   const owner=count?await ownerForToken(env,access):null;
   const destinationHash=destination?await hash(env.AUDIT_HASH_SECRET,'cajita-shipping:'+id+':'+JSON.stringify(destination)):null;
-  const db=env.FORMS_DB;
-  const availableCoupons='SELECT c.coupon_id FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon;
+  const selected='SELECT c.coupon_id,c.value_cents FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon+
+   ' ORDER BY c.value_cents DESC,c.coupon_id LIMIT ?';
+  const matches='(SELECT COUNT(*)=? AND COALESCE(SUM(value_cents),0)=? FROM ('+selected+'))';
   await db.batch([
-   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at) '+
-    'SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM ('+availableCoupons+'))>=?')
-    .bind(id,owner,count,subtotal,shipping,live,origin,Date.now(),owner,count),
+   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,discount_cents,pickup_window) '+
+    'SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+matches)
+    .bind(id,owner,count,subtotal,shipping,live,origin,at,discount,pickup,count,discount,owner,count),
    ...(destination?[db.prepare('INSERT OR IGNORE INTO cajita_shipping_destinations(order_id,address_hash) '+
     "SELECT id,? FROM cajita_orders WHERE id=? AND owner_hash IS ? AND coupon_count=? AND subtotal=? AND shipping=? AND origin=? AND live=? AND state='open' AND stripe_session IS NULL")
     .bind(destinationHash,id,owner,count,subtotal,shipping,origin,live)]:[]),
-   db.prepare('INSERT INTO cajita_reservations(coupon_id,order_id) SELECT coupon_id,? FROM ('+availableCoupons+') '+
-    "WHERE EXISTS(SELECT 1 FROM cajita_orders o WHERE o.id=? AND o.owner_hash IS ? AND o.coupon_count=? AND o.state='open') "+
-    'AND NOT EXISTS(SELECT 1 FROM cajita_reservations WHERE order_id=?) ORDER BY coupon_id LIMIT ?')
-    .bind(id,owner,id,owner,count,id,count),
+   db.prepare('INSERT INTO cajita_reservations(coupon_id,order_id) SELECT coupon_id,? FROM ('+selected+') '+
+    "WHERE EXISTS(SELECT 1 FROM cajita_orders o WHERE o.id=? AND o.owner_hash IS ? AND o.coupon_count=? AND o.subtotal=? AND o.discount_cents=? AND o.state='open') "+
+    'AND NOT EXISTS(SELECT 1 FROM cajita_reservations WHERE order_id=?) AND '+matches)
+    .bind(id,owner,count,id,owner,count,subtotal,discount,id,count,discount,owner,count),
   ]);
   const order=await db.prepare('SELECT o.*,d.address_hash FROM cajita_orders o LEFT JOIN cajita_shipping_destinations d ON d.order_id=o.id WHERE o.id=?').bind(id).first();
-  if(!order||order.owner_hash!==owner||order.coupon_count!==count||order.subtotal!==subtotal||order.shipping!==shipping||
+  if(!order)throw new Rejection('price_changed',409);
+  if(order.owner_hash!==owner||order.coupon_count!==count||order.subtotal!==subtotal||order.shipping!==shipping||
    order.address_hash!==destinationHash||order.origin!==origin||order.live!==live||order.state!=='open')
    throw new Rejection('conflict',409);
   if(Date.now()-order.created_at>=23*3600000)throw new Rejection('conflict',409);
   const params=new URLSearchParams({
-   mode:'payment',locale:'es','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
+   mode:'payment',locale:'es',billing_address_collection:'required',
+   'phone_number_collection[enabled]':destination?'true':'false','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
    'line_items[0][price_data][currency]':'eur',
    'line_items[0][price_data][unit_amount]':String(order.subtotal),
-   'line_items[0][price_data][product_data][name]':'Cajita CIM Studio · dos tazitas artesanales',
+   'line_items[0][price_data][product_data][name]':'Caja regalo CIM Studio · dos tazas artesanales',
    'line_items[0][quantity]':'1','metadata[order_id]':id, 'metadata[delivery]':delivery,
    'payment_intent_data[metadata][order_id]':id,'payment_intent_data[metadata][delivery]':delivery,
    'payment_intent_data[metadata][coupon_count]':String(count),
-   success_url:origin+'/cajita/?resultado=recibido',cancel_url:origin+'/cajita/?resultado=cancelado',
+   success_url:origin+'/cajita/confirmacion/',cancel_url:origin+'/cajita/?resultado=cancelado',
   });
+  if(order.pickup_window)params.set('custom_text[submit][message]','Recogida en Sa Pobla: '+order.pickup_window);
+  if(productionSyncEnabled(env,origin))params.set('tax_id_collection[enabled]','true');
   if(destination){
    params.set('line_items[1][price_data][product_data][name]','Envío a Baleares o Península');
    params.set('line_items[1][price_data][unit_amount]',String(shipping));
@@ -92,10 +104,17 @@ export async function handleCajita(request,env){
    params.set(prefix+'[name]',destination.name);
    for(const [field,value] of Object.entries(destination.address))params.set(prefix+'[address]['+field+']',value);
   }
-  const response=await fetch('https://api.stripe.com/v1/checkout/sessions',{
-   method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),body:params,
-   headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION,'Idempotency-Key':'cajita/'+id},
-  });
+  // Keep the Stripe session already associated with this order, including its original item name.
+  const stripeEndpoint='https://api.stripe.com/v1/checkout/sessions';
+  const headers={Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION};
+  const response=order.stripe_session?
+   await fetch(stripeEndpoint+'/'+encodeURIComponent(order.stripe_session),{
+    method:'GET',redirect:'manual',signal:AbortSignal.timeout(12000),headers,
+   }):
+   await fetch(stripeEndpoint,{
+    method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),body:params,
+    headers:{...headers,'Idempotency-Key':'cajita/'+id},
+   });
   if(!response.ok)throw new Rejection('unavailable',503);
   const session=await response.json();
   if(session.livemode!==Boolean(live)||!session.id?.startsWith('cs_'+mode+'_')||new URL(session.url).origin!=='https://checkout.stripe.com')
@@ -107,7 +126,7 @@ export async function handleCajita(request,env){
  }catch(error){return json({error:error instanceof Rejection?error.code:'unavailable'},error instanceof Rejection?error.status:503);}
 }
 
-export async function handleStripeWebhook(request,env){
+export async function handleStripeWebhook(request,env,waitUntil){
  try{
   if(request.method!=='POST')return json({error:'method'},405);
   // Continue settling existing orders after new checkout is disabled.
@@ -153,10 +172,24 @@ export async function handleStripeWebhook(request,env){
   if(paid)statements.push(db.prepare("UPDATE referral_coupons SET redeemed_at=? WHERE redeemed_at IS NULL AND coupon_id IN (SELECT r.coupon_id FROM cajita_reservations r JOIN cajita_orders o ON o.id=r.order_id WHERE o.id=? AND o.state='paid' AND o.stripe_session=?)")
    .bind(new Date().toISOString(),id,session.id));
   statements.push(db.prepare('DELETE FROM cajita_reservations WHERE order_id IN (SELECT id FROM cajita_orders WHERE id=? AND state=? AND stripe_session=?)').bind(id,state,session.id));
+  const sync=paid&&!event.livemode&&productionSyncEnabled(env,order.origin);
+  if(sync)statements.push(enqueueCajitaOrder(db,order,session,event));
   await db.batch(statements);
-  if(paid&&env.CAJITA_ORDER_EMAILS_ENABLED==='true'){
+  if(sync&&waitUntil){
+   const work=[];
+   if(env.CAJITA_ORDER_EMAILS_ENABLED==='true'){
+    work.push(sendCajitaCustomerConfirmation(env,order,session)
+     .catch(()=>console.warn('cajita_customer_mail_deferred')));
+   }
+   work.push(drainCajitaOrders(env).catch(()=>console.warn('cajita_sync_deferred')));
+   waitUntil(Promise.all(work));
+  }
+  if(paid&&env.CAJITA_ORDER_EMAILS_ENABLED==='true'&&(!sync||!waitUntil)){
    const settled=await db.prepare("SELECT * FROM cajita_orders WHERE id=? AND stripe_session=? AND state='paid'").bind(id,session.id).first();
-   if(settled)await sendCajitaOrderEmails(env,settled,session);
+   if(settled){
+    if(sync)await sendCajitaCustomerConfirmation(env,settled,session);
+    else await sendCajitaOrderEmails(env,settled,session);
+   }
   }
   return new Response(null,{status:204});
  }catch{return json({error:'unavailable'},503);}

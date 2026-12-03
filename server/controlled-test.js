@@ -15,7 +15,7 @@ export async function controlledTestBoundary(request,env){
  // its own disabled-by-default authentication/verification remains mandatory.
  const path=new URL(request.url).pathname;
  if(request.method==='POST'&&(path==='/api/webhooks/getresponse'||
-   (['/api/webhooks/stripe','/api/referrals/reconcile-test'].includes(path)&&referralTest(env))))return null;
+   (['/api/webhooks/stripe','/api/referrals/reconcile-test','/api/cajita/reconcile-test'].includes(path)&&referralTest(env))))return null;
  const auth=request.headers.get('Authorization')||'';
  if(auth.length>2048||!auth.startsWith('Basic '))return denied(401,true);
  let supplied;
