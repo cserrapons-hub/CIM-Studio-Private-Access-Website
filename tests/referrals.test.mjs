@@ -308,15 +308,15 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
 
  // Build up a new balance while two earlier coupons remain redeemed.
  const issuedOwner=rows('referral_owners').find(row=>row.code===referralCode).owner_hash;
- const seedCoupon=(expired=false)=>{
+ const seedCoupon=(expired=false,denomination=500)=>{
   const subject=crypto.randomUUID(),id=crypto.randomUUID(),at=new Date().toISOString();
   const db=s.forms.sqlite;
   db.prepare("INSERT INTO referral_signups(subject_hash,owner_hash,email_cipher,request_id,status,created_at,confirmed_at) VALUES(?,?,?,?,'confirmed',?,?)")
    .run(subject,issuedOwner,'unused',crypto.randomUUID(),at,at);
-  const insert=db.prepare('INSERT INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at) VALUES(?,?,?,?,?)');
-  insert.run(id,issuedOwner,subject,'referrer',at);
+  const insert=db.prepare('INSERT INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents) VALUES(?,?,?,?,?,?)');
+  insert.run(id,issuedOwner,subject,'referrer',at,denomination);
   const referredId=crypto.randomUUID();
-  insert.run(referredId,subject,subject,'referred',at);
+  insert.run(referredId,subject,subject,'referred',at,denomination);
   const delivered=db.prepare('INSERT INTO referral_coupon_delivery(coupon_id,delivered_at) VALUES(?,?)');
   delivered.run(referredId,at);
   if(expired){
@@ -325,8 +325,8 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   }
  };
  seedCoupon(true);
- for(const total of [5,10,15,20,25]){
-  seedCoupon();
+ for(const [total,denomination] of [[7,700],[14,700],[21,700],[26,500],[31,500]]){
+  seedCoupon(false,denomination);
   await reconcileReferrals(env);
   const notice=mail.at(-1);
   assert.equal(notice.subject,'Ya tienes '+total+' € de descuento en CIM STUDIO');
@@ -344,7 +344,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  await Promise.all([reconcileReferrals(env),reconcileReferrals(env)]);
  await reconcileReferrals(env);
  assert.equal(mail.length,emailsBeforeBatch+1);
- assert.equal(mail.at(-1).subject,'Ya tienes 35 € de descuento en CIM STUDIO');
+ assert.equal(mail.at(-1).subject,'Ya tienes 41 € de descuento en CIM STUDIO');
  assert.equal(rows('referral_coupon_delivery').length,deliveryBeforeBatch+4);
  assert.equal((await (await dashboard()).json()).availableCoupons,7);
  const referredAccess=couponLinks.get(referred);
@@ -378,4 +378,42 @@ test('Shipping eligibility accepts other Balearic islands and mainland provinces
   }),s.env);
   assert.equal(response.status,200);
  }
+});
+
+test('checkout preserves the December quote when payment settles after midnight in Mallorca',async t=>{
+ const s=await fixture();
+ t.after(()=>s.close());
+ s.forms.sqlite.exec(migration);
+ s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
+ const origin='https://checkout.example.test',endpoint=origin+'/api/cajita/checkout';
+ Object.assign(s.env,{CAJITA_TEST_ENABLED:'true',CAJITA_TEST_ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_simulated',STRIPE_WEBHOOK_SECRET:'whsec_simulated'});
+ let at=Date.parse('2026-12-31T22:59:59Z');
+ t.mock.method(Date,'now',()=>at);
+ const amounts=[];
+ t.mock.method(globalThis,'fetch',async(_url,{body})=>{
+  amounts.push(Number(body.get('line_items[0][price_data][unit_amount]')));
+  return Response.json({livemode:false,id:'cs_test_'+body.get('metadata[order_id]'),url:'https://checkout.stripe.com/c/pay/simulation'});
+ });
+ const start=(id,total)=>handleCajita(new Request(endpoint,{
+  method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},
+  body:JSON.stringify({id,count:0,total,delivery:'pickup'}),
+ }),s.env);
+ const december=crypto.randomUUID();
+ assert.equal((await start(december,5800)).status,200);
+ at=Date.parse('2026-12-31T23:00:00Z');
+ assert.equal((await start(december,5800)).status,200);
+ assert.equal((await start(crypto.randomUUID(),5800)).status,409);
+ assert.equal((await start(crypto.randomUUID(),7000)).status,200);
+ assert.deepEqual(amounts,[5800,5800,7000]);
+ const raw=JSON.stringify({livemode:false,type:'checkout.session.completed',data:{object:{
+  livemode:false,id:'cs_test_'+december,metadata:{order_id:december},payment_status:'paid',currency:'eur',amount_total:5800,
+ }}});
+ const time=String(at/1000);
+ const signature=createHmac('sha256',s.env.STRIPE_WEBHOOK_SECRET).update(time+'.'+raw).digest('hex');
+ const payment=await handleStripeWebhook(new Request(origin+'/api/webhooks/stripe',{
+  method:'POST',headers:{'Stripe-Signature':'t='+time+',v1='+signature},body:raw,
+ }),s.env);
+ assert.equal(payment.status,204);
+ const row=s.forms.sqlite.prepare('SELECT subtotal,state FROM cajita_orders WHERE id=?').get(december);
+ assert.deepEqual({...row},{subtotal:5800,state:'paid'});
 });
