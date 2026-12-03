@@ -109,4 +109,4 @@ async function setup(){
  refresh();
  form.hidden=false;
 }
-setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de la cajita.';});
+setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de la caja regalo.';});

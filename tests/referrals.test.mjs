@@ -100,7 +100,13 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
    mail.push(message);
    return Response.json({id:'simulation-'+mail.length});
   }
+  if(options.method==='GET'){
+   const session=[...sessions.values()].find(value=>url==='https://api.stripe.com/v1/checkout/sessions/'+value.id);
+   assert.ok(session);
+   return Response.json(session);
+  }
   assert.equal(url,'https://api.stripe.com/v1/checkout/sessions');
+  assert.equal(options.body.get('line_items[0][price_data][product_data][name]'),'Caja regalo CIM Studio · dos tazas artesanales');
   assert.equal(options.headers['Stripe-Version'],'2026-11-18.endive');
   assert.equal(options.body.get('allowed_payment_method_types[0]'),'card');
   assert.equal(options.body.has('payment_method_types[0]'),false);
@@ -394,7 +400,8 @@ test('checkout preserves the December quote when payment settles after midnight 
  let at=Date.parse('2026-12-31T22:59:59Z');
  t.mock.method(Date,'now',()=>at);
  const amounts=[];
- t.mock.method(globalThis,'fetch',async(_url,{body})=>{
+ t.mock.method(globalThis,'fetch',async(url,{body,method})=>{
+  if(method==='GET')return Response.json({livemode:false,id:url.split('/').at(-1),url:'https://checkout.stripe.com/c/pay/simulation'});
   amounts.push(Number(body.get('line_items[0][price_data][unit_amount]')));
   return Response.json({livemode:false,id:'cs_test_'+body.get('metadata[order_id]'),url:'https://checkout.stripe.com/c/pay/simulation'});
  });
@@ -408,7 +415,7 @@ test('checkout preserves the December quote when payment settles after midnight 
  assert.equal((await start(december,5800)).status,200);
  assert.equal((await start(crypto.randomUUID(),5800)).status,409);
  assert.equal((await start(crypto.randomUUID(),7000)).status,200);
- assert.deepEqual(amounts,[5800,5800,7000]);
+ assert.deepEqual(amounts,[5800,7000]);
  const raw=JSON.stringify({livemode:false,type:'checkout.session.completed',data:{object:{
   livemode:false,id:'cs_test_'+december,metadata:{order_id:december},payment_status:'paid',currency:'eur',amount_total:5800,
  }}});

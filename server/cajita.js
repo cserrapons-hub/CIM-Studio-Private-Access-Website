@@ -87,7 +87,7 @@ export async function handleCajita(request,env){
    'phone_number_collection[enabled]':destination?'true':'false','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
    'line_items[0][price_data][currency]':'eur',
    'line_items[0][price_data][unit_amount]':String(order.subtotal),
-   'line_items[0][price_data][product_data][name]':'Cajita CIM Studio · dos tazitas artesanales',
+   'line_items[0][price_data][product_data][name]':'Caja regalo CIM Studio · dos tazas artesanales',
    'line_items[0][quantity]':'1','metadata[order_id]':id, 'metadata[delivery]':delivery,
    'payment_intent_data[metadata][order_id]':id,'payment_intent_data[metadata][delivery]':delivery,
    'payment_intent_data[metadata][coupon_count]':String(count),
@@ -104,10 +104,17 @@ export async function handleCajita(request,env){
    params.set(prefix+'[name]',destination.name);
    for(const [field,value] of Object.entries(destination.address))params.set(prefix+'[address]['+field+']',value);
   }
-  const response=await fetch('https://api.stripe.com/v1/checkout/sessions',{
-   method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),body:params,
-   headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION,'Idempotency-Key':'cajita/'+id},
-  });
+  // Keep the Stripe session already associated with this order, including its original item name.
+  const stripeEndpoint='https://api.stripe.com/v1/checkout/sessions';
+  const headers={Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':STRIPE_API_VERSION};
+  const response=order.stripe_session?
+   await fetch(stripeEndpoint+'/'+encodeURIComponent(order.stripe_session),{
+    method:'GET',redirect:'manual',signal:AbortSignal.timeout(12000),headers,
+   }):
+   await fetch(stripeEndpoint,{
+    method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),body:params,
+    headers:{...headers,'Idempotency-Key':'cajita/'+id},
+   });
   if(!response.ok)throw new Rejection('unavailable',503);
   const session=await response.json();
   if(session.livemode!==Boolean(live)||!session.id?.startsWith('cs_'+mode+'_')||new URL(session.url).origin!=='https://checkout.stripe.com')

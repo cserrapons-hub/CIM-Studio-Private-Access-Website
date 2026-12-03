@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Cajita de dos tazitas · CIM Studio</title>
+<title>Un regalo con alma · Caja regalo · CIM Studio</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/cim-editorial.css">
 <link rel="stylesheet" href="/cajita/cajita.css">
@@ -14,13 +14,17 @@
 <header class="site-header"><a href="/"><img src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a><nav><a href="/recomienda/">Recomendaciones</a></nav></header>
 <main class="cajita-layout">
 <section class="cajita-hero" aria-labelledby="cajita-title">
-<img class="cajita-cover" src="/recomienda/caja-regalo.webp" alt="Caja regalo de CIM Studio con dos tazas artesanales" fetchpriority="high">
+<div class="cajita-photos">
+<img class="cajita-cover" src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Caja regalo de CIM Studio con dos tazas artesanales" fetchpriority="high">
+<template id="cajita-photo-hand"><img class="cajita-photo-detail" src="/cajita/taza-en-mano.webp" alt="Taza de cortado de CIM Studio sostenida con una mano" loading="lazy" decoding="async"></template>
+<template id="cajita-photo-seal"><img class="cajita-photo-detail" src="/cajita/taza-sello-cabra.webp" alt="Interior de la taza con el sello de la cabra" loading="lazy" decoding="async"></template>
+</div>
 <div class="cajita-buy" id="compra">
-<h1 id="cajita-title">Cajita de dos tazitas artesanales</h1>
+<h1 id="cajita-title">Un regalo con alma</h1>
 <p class="cajita-price" id="price"></p>
 <p class="cajita-tax" id="price-tax" hidden>IVA incluido.</p>
-<p class="cim-small" id="price-launch" hidden>Precio válido hasta el 31 de diciembre.</p>
-<p>Recogida gratuita en el taller de Sa Pobla. Envío a Mallorca, resto de Baleares y Península por 15,40 € IVA incluido por cajita.</p>
+<p id="price-launch" hidden>Precio válido hasta el 31 de diciembre.</p>
+<p>Recogida gratuita en el taller de Sa Pobla. Envío a Mallorca, resto de Baleares y Península por 15,40 € IVA incluido por caja regalo.</p>
 <p class="fine">Los cupones se aplican al producto. El envío se suma después del descuento.</p>
 <p><a href="/recomienda/#mi-enlace">Solicita tu enlace privado para aplicar tus descuentos</a>.</p>
 <form id="checkout" hidden>
@@ -41,9 +45,9 @@
 <label for="count">Cupones de descuento</label>
 <select id="count" name="count"><option value="0">Sin descuentos</option></select>
 <dl aria-live="polite">
-<dt>Cantidad</dt><dd>1 cajita</dd>
+<dt>Cantidad</dt><dd>1 caja regalo</dd>
 <dt id="pickup-label" hidden>Recogida</dt><dd id="pickup-summary" hidden></dd>
-<dt>Precio de la cajita</dt><dd id="product-price"></dd>
+<dt>Precio de la caja regalo</dt><dd id="product-price"></dd>
 <dt>Descuento en el producto</dt><dd id="discount"></dd>
 <dt>Producto con descuento</dt><dd id="subtotal"></dd>
 <dt>Transporte</dt><dd id="shipping-price"></dd>
@@ -66,8 +70,8 @@
 <p>La caja la ha fabricado la Fundación Juan XXIII, en uno de sus proyectos de inclusión laboral.</p>
 <p>La lana de oveja que protege las tazas es de Mallorca, producida por Aina Canyellas en su finca de Lloseta.</p>
 <div class="story-pair">
-<span><img class="story-wool" src="/cajita/lana-mallorca.webp" alt="Textura de la lana de oveja de Mallorca" width="600" height="800" loading="lazy" decoding="async"></span>
-<span><img class="story-serra" src="/cajita/serra-tramuntana.webp" alt="Piedra caliza, vegetación y montañas de la Serra de Tramuntana" width="600" height="800" loading="lazy" decoding="async"></span>
+<figure><div><img class="story-wool" src="/cajita/lana-mallorca.webp" alt="Textura de la lana de oveja de Mallorca" width="600" height="800" loading="lazy" decoding="async"></div><figcaption>Aina Canyellas</figcaption></figure>
+<figure><div><img class="story-serra" src="/cajita/serra-tramuntana.webp" alt="Piedra caliza, vegetación y montañas de la Serra de Tramuntana" width="600" height="800" loading="lazy" decoding="async"></div><figcaption>David Vives</figcaption></figure>
 </div>
 <p>Para los bordes de las tazas nos hemos inspirado en la Serra de Tramuntana, que hemos reinterpretado de una manera bastante minimalista.</p>
 <p>Y en su interior hemos dejado un pequeño detalle que descubrirás con el último sorbo: lo que básicamente te encuentras en cualquier punto de la Serra, una cabra y un cabrito.</p>
@@ -82,14 +86,14 @@
 <p>Para cualquier amante de nuestra tierra.</p>
 <p>Amante de los cortados.</p>
 <p>Amante de lo artesanal y del producto local.</p>
-<p>¿Nada de eso?</p>
+<p class="story-pause"><strong>¿Nada de eso?</strong></p>
 <p>Entonces no es para ti.</p>
 </section>
 <section><h2>¿Cuándo te lo llevas?</h2>
 <p>Si lo compras hasta el 16 de diciembre incluido, podrás recogerlo en nuestro taller de Sa Pobla el 24 de diciembre, de 15:00 a 18:00 h.</p>
 <p>Si lo compras hasta el 31 de diciembre incluido, podrás recogerlo el 4 de enero, de 15:00 a 18:00 h.</p>
 <p>También puedes solicitar el envío a domicilio, aunque en ese caso no podemos garantizarte una fecha de entrega.</p>
-<p>¿Por?</p>
+<p class="story-pause"><strong>¿Por?</strong></p>
 <p>Porque hay cosas que no están en nuestras manos.</p>
 </section>
 </div>
@@ -97,7 +101,7 @@
 <h2>Condiciones de compra</h2>
 <p>Vende CIM STUDIO ESPJ, NIF E88749155, Carrer Joan Sindic, 7, planta baja, 07420 Sa Pobla, Illes Balears, España. Para pedidos, entrega, incidencias y devoluciones, escribe a <a href="mailto:pedidos@cimstudio.es">pedidos@cimstudio.es</a>.</p>
 <p>El precio y el transporte se muestran con IVA incluido antes de pagar con tarjeta en Stripe. Tras el pago te enviaremos una confirmación por correo. Te contactaremos para coordinar la recogida o informarte del envío. Salvo que acordemos otro plazo, la entrega se realizará como máximo en 30 días naturales desde la compra.</p>
-<p>Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a la recepción de la cajita. Comunícalo a la dirección de correo indicada con tu nombre, referencia del pedido y una declaración inequívoca. Devuelve la cajita al taller en un máximo de 14 días desde que comuniques el desistimiento. Asumes el coste directo de la devolución por desistimiento. Reembolsaremos el pago y, cuando proceda, el coste del envío ordinario mediante el mismo medio de pago. Podemos esperar a recibir el producto o una prueba de su devolución. Conservas tus derechos legales si el producto presenta una falta de conformidad.</p>
+<p>Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a la recepción de la caja regalo. Comunícalo a la dirección de correo indicada con tu nombre, referencia del pedido y una declaración inequívoca. Devuelve la caja regalo al taller en un máximo de 14 días desde que comuniques el desistimiento. Asumes el coste directo de la devolución por desistimiento. Reembolsaremos el pago y, cuando proceda, el coste del envío ordinario mediante el mismo medio de pago. Podemos esperar a recibir el producto o una prueba de su devolución. Conservas tus derechos legales si el producto presenta una falta de conformidad.</p>
 <h2>Privacidad de pedidos y recomendaciones</h2>
 <p>CIM STUDIO ESPJ utiliza los datos de contacto, entrega y pedido para tramitar la compra, enviar la confirmación y prestar asistencia. Stripe procesa el pago y conserva los datos de la operación. Cloudflare aloja la web y guarda el registro del pedido. Resend entrega las comunicaciones transaccionales y Google Workspace gestiona el correo de pedidos.</p>
 <p>El programa de recomendaciones usa el correo, la atribución y el estado de los cupones para gestionar el beneficio solicitado. GetResponse gestiona la suscripción con consentimiento y confirmación de correo. Comprar no añade el correo a la newsletter.</p>
