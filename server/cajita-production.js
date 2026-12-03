@@ -1,3 +1,4 @@
+import {orderDiscount} from './cajita-pricing.js';
 import {referralTest} from './referral-environment.js';
 import {sendCajitaOrderEmails,sendCajitaSyncAlert} from './cajita-mail.js';
 
@@ -66,7 +67,7 @@ async function verifyPayment(env,order,row,fetcher){
 function purchasePayload(order,row,{session,payment,total}){
  const buyer=session.customer_details;
  const shipping=payment.shipping;
- const discount=order.coupon_count*500;
+ const discount=orderDiscount(order);
  if(!buyer?.name||!buyer.email||!buyer.address||(order.shipping&&(!shipping?.name||!shipping.address)))
   throw Error('missing_stripe_details');
  const base=Math.floor((total*100+60)/121);

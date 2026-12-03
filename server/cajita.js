@@ -2,7 +2,7 @@ import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
 import {drainCajitaOrders,enqueueCajitaOrder,productionSyncEnabled,sendCajitaCustomerConfirmation} from './cajita-production.js';
-import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
+import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 export {cajitaPrice} from './cajita-pricing.js';
 
@@ -51,27 +51,32 @@ export async function handleCajita(request,env){
    throw new Rejection('invalid');
   const destination=delivery==='shipping'?shippingDetails(shipTo):null;
   const shipping=destination?SHIPPING_CENTS:0;
-  const subtotal=price-COUPON_CENTS*count;
-  if(total!==subtotal+shipping)throw new Rejection('price_changed',409);
+  const subtotal=total-shipping,discount=price-subtotal;
+  if(subtotal<=0)throw new Rejection('price_changed',409);
+  const db=env.FORMS_DB;
+  const existing=await db.prepare('SELECT 1 AS present FROM cajita_orders WHERE id=?').bind(id).first();
+  if(!existing&&(discount<count*LEGACY_COUPON_CENTS||discount>count*COUPON_CENTS))throw new Rejection('price_changed',409);
   await throttle(request,env,'checkout');
   const owner=count?await ownerForToken(env,access):null;
   const destinationHash=destination?await hash(env.AUDIT_HASH_SECRET,'cajita-shipping:'+id+':'+JSON.stringify(destination)):null;
-  const db=env.FORMS_DB;
-  const availableCoupons='SELECT c.coupon_id FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon;
+  const selected='SELECT c.coupon_id,c.value_cents FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon+
+   ' ORDER BY c.value_cents DESC,c.coupon_id LIMIT ?';
+  const matches='(SELECT COUNT(*)=? AND COALESCE(SUM(value_cents),0)=? FROM ('+selected+'))';
   await db.batch([
-   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at) '+
-    'SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM ('+availableCoupons+'))>=?')
-    .bind(id,owner,count,subtotal,shipping,live,origin,Date.now(),owner,count),
+   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,discount_cents) '+
+    'SELECT ?,?,?,?,?,?,?,?,? WHERE '+matches)
+    .bind(id,owner,count,subtotal,shipping,live,origin,Date.now(),discount,count,discount,owner,count),
    ...(destination?[db.prepare('INSERT OR IGNORE INTO cajita_shipping_destinations(order_id,address_hash) '+
     "SELECT id,? FROM cajita_orders WHERE id=? AND owner_hash IS ? AND coupon_count=? AND subtotal=? AND shipping=? AND origin=? AND live=? AND state='open' AND stripe_session IS NULL")
     .bind(destinationHash,id,owner,count,subtotal,shipping,origin,live)]:[]),
-   db.prepare('INSERT INTO cajita_reservations(coupon_id,order_id) SELECT coupon_id,? FROM ('+availableCoupons+') '+
-    "WHERE EXISTS(SELECT 1 FROM cajita_orders o WHERE o.id=? AND o.owner_hash IS ? AND o.coupon_count=? AND o.state='open') "+
-    'AND NOT EXISTS(SELECT 1 FROM cajita_reservations WHERE order_id=?) ORDER BY coupon_id LIMIT ?')
-    .bind(id,owner,id,owner,count,id,count),
+   db.prepare('INSERT INTO cajita_reservations(coupon_id,order_id) SELECT coupon_id,? FROM ('+selected+') '+
+    "WHERE EXISTS(SELECT 1 FROM cajita_orders o WHERE o.id=? AND o.owner_hash IS ? AND o.coupon_count=? AND o.subtotal=? AND o.discount_cents=? AND o.state='open') "+
+    'AND NOT EXISTS(SELECT 1 FROM cajita_reservations WHERE order_id=?) AND '+matches)
+    .bind(id,owner,count,id,owner,count,subtotal,discount,id,count,discount,owner,count),
   ]);
   const order=await db.prepare('SELECT o.*,d.address_hash FROM cajita_orders o LEFT JOIN cajita_shipping_destinations d ON d.order_id=o.id WHERE o.id=?').bind(id).first();
-  if(!order||order.owner_hash!==owner||order.coupon_count!==count||order.subtotal!==subtotal||order.shipping!==shipping||
+  if(!order)throw new Rejection('price_changed',409);
+  if(order.owner_hash!==owner||order.coupon_count!==count||order.subtotal!==subtotal||order.shipping!==shipping||
    order.address_hash!==destinationHash||order.origin!==origin||order.live!==live||order.state!=='open')
    throw new Rejection('conflict',409);
   if(Date.now()-order.created_at>=23*3600000)throw new Rejection('conflict',409);

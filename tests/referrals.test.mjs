@@ -15,8 +15,8 @@ const page=readFileSync(new URL('../recomienda/index.html',import.meta.url),'utf
 const client=readFileSync(new URL('../recomienda/recomienda.js',import.meta.url),'utf8');
 const migration=readFileSync(new URL('../referrals-migration.sql',import.meta.url),'utf8');
 test('Cajita price changes at midnight in Mallorca',()=>{
- assert.equal(cajitaPrice(Date.parse('2026-12-31T22:59:59.999Z')),5000);
- assert.equal(cajitaPrice(Date.parse('2026-12-31T23:00:00.000Z')),6000);
+ assert.equal(cajitaPrice(Date.parse('2026-12-31T22:59:59.999Z')),5800);
+ assert.equal(cajitaPrice(Date.parse('2026-12-31T23:00:00.000Z')),7000);
 });
 test('referral landing includes its forms and dashboard without an unavailable video',()=>{assert.match(page,/id="referral-form"/);assert.match(page,/id="dashboard"/);assert.match(page,/id="signup-form"/);assert.doesNotMatch(page,/id="video-frame"/)});
 test('the personal invitation sends only code attribution',()=>{assert.match(client,/referralCode/);assert.doesNotMatch(client,/referrerEmail/);assert.match(client,/\/api\/subscribe/);assert.match(client,/\/api\/referrals\/link/);assert.match(client,/\/api\/referrals\/dashboard/)});
@@ -28,10 +28,11 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  const s=await fixture();
  t.after(()=>s.close());
  s.forms.sqlite.exec(migration);
+ s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  const rows=table=>s.forms.sqlite.prepare('SELECT * FROM '+table).all();
  const origin=preview?'https://cim-referrals-test.pages.dev':'https://cimstudio.es';
  const shop=preview?origin:'https://checkout.example.test';
- const owner='owner@example.test',referred='professional@example.test',other='another@example.test';
+ const owner='owner@example.test',referred='professional@example.test',other='another@example.test',third='third@example.test',fourth='fourth@example.test';
  const campaign=preview?'preview-list':'PL6jh';
  const env=Object.assign(s.env,{
   REFERRALS_ENABLED:'true',REFERRALS_AUTOMATION_ENABLED:'true',NEWSLETTER_ENABLED:'true',
@@ -41,7 +42,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   STRIPE_WEBHOOK_SECRET:'whsec_simulated',
  });
  if(preview)Object.assign(env,{REFERRALS_TEST_MODE:'true',CONTROLLED_TEST_ORIGIN:origin,
-  REFERRALS_TEST_EMAILS:[owner,referred,other,'pedidos@cimstudio.es'].join(','),REFERRALS_TURNSTILE_TEST:'true',CAJITA_ORDER_EMAILS_ENABLED:'true'});
+  REFERRALS_TEST_EMAILS:[owner,referred,other,third,fourth,'pedidos@cimstudio.es'].join(','),REFERRALS_TURNSTILE_TEST:'true',CAJITA_ORDER_EMAILS_ENABLED:'true'});
  const siteverify=referralTurnstileTest(env,origin);
  const token=action=>preview?'XXXX.DUMMY.TOKEN.XXXX':action;
  const post=(base,path,data)=>new Request(base+path,{
@@ -150,7 +151,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  const referralCode=rows('referral_owners')[0].code;
  const personalUrl=origin+'/recomienda/?r='+referralCode;
  assert.deepEqual(mail[0],{from:env.MAIL_FROM,to:[owner],subject:'Tu enlace personal para recomendar CIM Studio',text:
-  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de 5€ en la compra de la caja de regalo.'});
+  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de 7 € en la compra de la caja de regalo.'});
  assert.equal(rows('referral_access').length,0);
  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:owner,token:token('referral'),purpose:'dashboard'}),env)).status,202);
  const access=mail[1].text.match(/#acceso=([a-f0-9]{48})/)[1];
@@ -189,7 +190,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  const couponLinks=new Map();
  for(const message of mail.slice(2,4)){
   const [recipient]=message.to;
-  assert.equal(message.subject,'Ya tienes 5 € de descuento en CIM Studio');
+  assert.equal(message.subject,'Ya tienes 7 € de descuento en CIM STUDIO');
   const links=[...message.html.matchAll(/href="([^"]+)"/g)].map(match=>new URL(match[1]));
   const [panelUrl,shopUrl]=links;
   const credential=panelUrl.hash.slice('#acceso='.length);
@@ -200,7 +201,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   const next=recipient===referred
    ?'¿Quieres conseguir más descuentos?\n\nObtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.\n\nObtener mi enlace personal: '+expectedLinks[2]
    :'Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.';
-  assert.equal(message.text,'Ya tienes 5 € de descuento acumulados en esta dirección de correo electrónico.\n\nAhora puedes:\n\n- Consultar mis descuentos: '+
+  assert.equal(message.text,'Ya tienes 7 € de descuento acumulados en esta dirección de correo electrónico.\n\nAhora puedes:\n\n- Consultar mis descuentos: '+
    panelUrl.href+'\n- Comprar la caja regalo: '+shopUrl.href+'\n\n'+next+'\n\nGracias por formar parte,\n\nUn abrazo,\n\nMagda y Cati');
   const balance=await (await dashboard(credential)).json();
   assert.equal(balance.availableCoupons,1);
@@ -225,7 +226,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal(shipping,1540);
  const address={country:'ES',postal_code:'07420',name:'CIM Test',city:'Sa Pobla',line1:'Carrer de prova 1'};
  const start=(id,count=2,envOverride=env,delivery='pickup',extras={})=>handleCajita(post(shop,'/api/cajita/checkout',{
-  id,count,delivery,access,total:price-500*count+(delivery==='shipping'?shipping:0),
+  id,count,delivery,access,total:price-700*count+(delivery==='shipping'?shipping:0),
   shipTo:delivery==='shipping'?address:undefined,...extras,
  }),envOverride);
  const first=crypto.randomUUID();
@@ -245,7 +246,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await start(crypto.randomUUID(),2,env,'pickup',{access:couponLinks.get(referred)})).status,409);
  assert.equal(stripeCalls.length,0);
  assert.equal((await start(first)).status,200);
- assert.equal(sessions.get(first).amount_total,price-1000);
+ assert.equal(sessions.get(first).amount_total,price-1400);
  assert.equal((await (await dashboard()).json()).usedCoupons,0);
  assert.equal((await start(crypto.randomUUID(),1)).status,409);
  assert.equal((await start(first)).status,200);
@@ -260,9 +261,9 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await (await dashboard()).json()).availableCoupons,2);
  const second=crypto.randomUUID();
  assert.equal((await start(second,2,env,'shipping')).status,200);
- assert.equal(sessions.get(second).amount_total,price-1000+1540);
+ assert.equal(sessions.get(second).amount_total,price-1400+1540);
  const stripeShipping=stripeCalls.at(-1);
- assert.equal(stripeShipping.get('line_items[0][price_data][unit_amount]'),String(price-1000));
+ assert.equal(stripeShipping.get('line_items[0][price_data][unit_amount]'),String(price-1400));
  assert.equal(stripeShipping.get('line_items[1][price_data][unit_amount]'),'1540');
  assert.equal(stripeShipping.get('payment_intent_data[shipping][address][postal_code]'),'07420');
  assert.equal(stripeShipping.get('payment_intent_data[shipping][address][country]'),'ES');
@@ -284,6 +285,26 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await (await dashboard()).json()).availableCoupons,0);
  assert.equal((await (await dashboard(couponLinks.get(owner))).json()).usedCoupons,2);
  assert.equal((await (await dashboard(couponLinks.get(referred))).json()).availableCoupons,1);
+
+ // The third award still counts, even when previous rewards have been redeemed.
+ const referrerHash=rows('referral_owners').find(row=>row.code===referralCode).owner_hash;
+ for(const address of [third,fourth]){
+  const signup=post(origin,'/api/subscribe',{
+   ...s.data,email:address,subscriberType:'profesional',token:token('subscribe'),requestId:crypto.randomUUID(),referralCode,
+  });
+  signup.headers.set('CF-Connecting-IP',address===third?'192.0.2.3':'192.0.2.4');
+  assert.equal((await handlePublicNewsletter(signup,env,{policy,fetcher})).status,202);
+  confirmed.add(address);
+  s.forms.sqlite.exec('UPDATE referral_poll SET next_at=0');
+  await reconcileReferrals(env);
+ }
+ const earned=rows('referral_coupons').filter(c=>c.kind==='referrer'&&c.owner_hash===referrerHash);
+ assert.equal(earned.length,3);
+ assert.deepEqual(earned.map(c=>c.value_cents),[700,700,700]);
+ assert.equal(rows('referral_coupons').filter(c=>c.kind==='referred').length,4);
+ // The old coupon examples below use a separate redemption state.
+ s.forms.sqlite.prepare("UPDATE referral_coupons SET redeemed_at=? WHERE owner_hash=? AND kind='referrer' AND redeemed_at IS NULL")
+  .run(new Date().toISOString(),referrerHash);
 
  // Build up a new balance while two earlier coupons remain redeemed.
  const issuedOwner=rows('referral_owners').find(row=>row.code===referralCode).owner_hash;
@@ -308,7 +329,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   seedCoupon();
   await reconcileReferrals(env);
   const notice=mail.at(-1);
-  assert.equal(notice.subject,'Ya tienes '+total+' € de descuento en CIM Studio');
+  assert.equal(notice.subject,'Ya tienes '+total+' € de descuento en CIM STUDIO');
   assert.ok(notice.text.startsWith('Ya tienes '+total+' € de descuento acumulados en esta dirección de correo electrónico.'));
  }
  assert.equal((await (await dashboard()).json()).availableCoupons,5);
@@ -323,7 +344,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  await Promise.all([reconcileReferrals(env),reconcileReferrals(env)]);
  await reconcileReferrals(env);
  assert.equal(mail.length,emailsBeforeBatch+1);
- assert.equal(mail.at(-1).subject,'Ya tienes 35 € de descuento en CIM Studio');
+ assert.equal(mail.at(-1).subject,'Ya tienes 35 € de descuento en CIM STUDIO');
  assert.equal(rows('referral_coupon_delivery').length,deliveryBeforeBatch+4);
  assert.equal((await (await dashboard()).json()).availableCoupons,7);
  const referredAccess=couponLinks.get(referred);
@@ -343,6 +364,7 @@ test('Shipping eligibility accepts other Balearic islands and mainland provinces
  const s=await fixture();
  t.after(()=>s.close());
  s.forms.sqlite.exec(migration);
+ s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  const origin='https://checkout.example.test';
  Object.assign(s.env,{CAJITA_TEST_ENABLED:'true',CAJITA_TEST_ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_simulated',STRIPE_WEBHOOK_SECRET:'whsec_simulated'});
  t.mock.method(globalThis,'fetch',async(_url,{body})=>Response.json({

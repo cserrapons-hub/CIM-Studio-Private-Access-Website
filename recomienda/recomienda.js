@@ -195,7 +195,7 @@ async function dashboard(){
   document.getElementById('shop-link').href='/cajita/#acceso='+access;
   document.getElementById('personal-whatsapp').href='https://wa.me/?text='+encodeURIComponent('Conoce CIM Studio, un estudio de cerámica artesanal en Mallorca: '+data.url);
   document.getElementById('referral-stats').textContent='Recomendaciones confirmadas: '+data.confirmed+
-   ' · Cupones de 5 € disponibles: '+data.availableCoupons+' · Cupones de 5 € utilizados: '+(data.usedCoupons??0);
+   ' · Cupones disponibles: '+data.availableCoupons+' · Cupones utilizados: '+(data.usedCoupons??0);
   const copy=document.getElementById('copy-link');
   copy.addEventListener('click',async()=>{
    try{await navigator.clipboard.writeText(data.url);copy.textContent='Enlace copiado';}catch{}

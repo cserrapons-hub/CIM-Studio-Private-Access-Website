@@ -1,3 +1,4 @@
+import {orderDiscount} from './cajita-pricing.js';
 import {referralTest} from './referral-environment.js';
 import {referralOwnerEmail} from './referrals.js';
 
@@ -12,7 +13,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
  if(order.live===0&&!preview)return;
 
  const delivery=order.shipping?'Envío a domicilio':'Recogida en el taller de Sa Pobla';
- const discount=order.coupon_count*500;
+ const discount=orderDiscount(order);
  const buyer=session.customer_details??{};
  const name=parts(buyer.business_name,buyer.individual_name,buyer.business_name?null:buyer.name);
  const destination=shipping??session.collected_information?.shipping_details??session.shipping_details;

@@ -22,25 +22,34 @@ async function setup(){
  if(!offer.available){status.textContent='La compra aún no está disponible.';return;}
  if(offer.test)status.textContent='Modo de prueba de Stripe.';
  document.querySelector('#invoice-guidance').hidden=!offer.businessTaxDetails;
+ const couponValues=[];
  if(access){
   const panel=await fetch('/api/referrals/dashboard',{headers:{'X-Referral-Access':access}});
   if(panel.ok){
-   const {availableCoupons}=await panel.json();
-   const applicable=Math.min(offer.maxCoupons,availableCoupons);
-   for(let n=1;n<=applicable;n++)form.elements.count.add(new Option(n+' · −'+money(offer.coupon*n),n));
+   const panelData=await panel.json();
+   couponValues.push(...panelData.couponValues.slice(0,offer.maxCoupons));
+   const applicable=couponValues.length;
+   for(let n=1;n<=applicable;n++)form.elements.count.add(new Option(n+' · −'+money(couponValues.slice(0,n).reduce((sum,value)=>sum+value,0)),n));
    form.elements.count.value=String(applicable);
   }
  }
  const data=()=>({count:Number(form.elements.count.value),delivery:form.elements.delivery.value});
- const summary=({count,delivery})=>{
-  const discount=offer.coupon*count,shipping=delivery==='shipping'?offer.shipping:0;
+ const quoteFor=selection=>{
+  const previous=JSON.parse(sessionStorage.getItem('cajita-attempt')||'null');
+  return previous?.selection===JSON.stringify(selection)?previous.quote:null;
+ };
+ const summary=selection=>{
+  const frozen=quoteFor(selection);
+  if(frozen)return frozen;
+  const {count,delivery}=selection;
+  const discount=couponValues.slice(0,count).reduce((sum,value)=>sum+value,0),shipping=delivery==='shipping'?offer.shipping:0;
   const subtotal=offer.price-discount;
-  return {discount,shipping,subtotal,total:subtotal+shipping};
+  return {price:offer.price,discount,shipping,subtotal,total:subtotal+shipping};
  };
  const refresh=()=>{
-  const selection=data(),{discount,shipping,subtotal,total}=summary(selection);
+  const selection=data(),{price,discount,shipping,subtotal,total}=summary(selection);
   addressFields.disabled=addressFields.hidden=selection.delivery!=='shipping';
-  document.querySelector('#product-price').textContent=money(offer.price);
+  document.querySelector('#product-price').textContent=money(price);
   document.querySelector('#discount').textContent=(discount?'−':'')+money(discount);
   document.querySelector('#subtotal').textContent=money(subtotal);
   document.querySelector('#shipping-price').textContent=money(shipping);
@@ -56,10 +65,11 @@ async function setup(){
   const previous=JSON.parse(sessionStorage.getItem('cajita-attempt')||'null');
   if(previous){
    const {count,delivery}=JSON.parse(previous.selection);
-   if(access&&count>0&&count<=offer.maxCoupons&&!Array.from(form.elements.count.options).some(option=>Number(option.value)===count)){
-    form.elements.count.add(new Option(count+' · −'+money(offer.coupon*count)+' (reservados)',count));
+   if(previous.quote && access && count>0 && count<=offer.maxCoupons){
+    if(!Array.from(form.elements.count.options).some(option=>Number(option.value)===count))
+     form.elements.count.add(new Option(count+' (reservados)',count));
+    form.elements.count.value=String(count);
    }
-   form.elements.count.value=access?String(count):'0';
    form.elements.delivery.value=delivery;
   }
   status.textContent='El pago quedó sin completar. La sesión de Stripe sigue siendo válida hasta que expire.';
@@ -75,10 +85,11 @@ async function setup(){
    country:'ES',postal_code:fields.postal.value,name:fields.recipient.value,
    city:fields.city.value,line1:fields.address.value,
   }:undefined;
-  sessionStorage.setItem('cajita-attempt',JSON.stringify({selection,id}));
+  const quote=summary(selections);
+  sessionStorage.setItem('cajita-attempt',JSON.stringify({selection,id,quote}));
   try{
    const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id,...selections,total:summary(selections).total,shipTo,access})});
+    body:JSON.stringify({id,...selections,total:quote.total,shipTo,access})});
    const reply=await result.json();
    if(result.status===409)sessionStorage.removeItem('cajita-attempt');
    if(reply.error==='shipping_zone'){status.textContent='El envío está disponible para códigos postales de Baleares y Península.';return;}

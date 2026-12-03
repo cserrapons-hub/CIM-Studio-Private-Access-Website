@@ -4,18 +4,20 @@
 
 | Concepto | Condición confirmada el 25 de noviembre de 2026 |
 | --- | --- |
-| Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 50 € IVA incluido |
-| Cajita desde el 1 de enero de 2027 | 60 € IVA incluido |
+| Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 58 € IVA incluido |
+| Cajita desde el 1 de enero de 2027 | 70 € IVA incluido |
 | Recogida en el taller de Sa Pobla | Gratuita |
 | Envío a Mallorca, resto de Baleares y Península | 15,40 € IVA incluido por cajita (1.540 céntimos) |
 | Otros destinos | Envío excluido a Canarias, Ceuta, Melilla y fuera de España |
-| Cupones | Hasta tres de 5 € por cajita, aplicados al producto antes de sumar el transporte. Siguen siendo válidos en 2027. |
+| Cupones | Hasta tres por cajita. Los nuevos son de 7 € y los ya emitidos conservan su importe, aplicados al producto antes de sumar el transporte. Siguen siendo válidos en 2027. |
 
-Cada alta profesional nueva y confirmada genera un descuento de 5 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 50 € − 15 € + 15,40 € = **50,40 €**.
+Cada alta profesional nueva y confirmada genera un descuento de 7 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 58 € − 21 € + 15,40 € = **52,40 €**.
 
 El servidor calcula el total, rechaza totales desactualizados y valida el destino por país y prefijo postal antes de abrir Checkout. La dirección validada se envía a Stripe en el PaymentIntent, con el transporte como línea separada. Para preparar el envío se usa esa dirección del PaymentIntent. D1 conserva una huella de la dirección vinculada al pedido para los reintentos.
 
-La tarifa se define en `server/cajita-pricing.js`. Recomienda y Cajita leen la oferta publicada por `/api/cajita/checkout`. En lanzamiento el total de recogida es 50 €, 45 €, 40 € o 35 € según los descuentos seleccionados.
+Las sesiones Stripe ya abiertas conservan el importe guardado en D1 hasta que caducan. Aplica la migración `migrations/0013_cajita_commercial_amounts.sql` antes de desplegar código. Conserva los valores históricos de 500 céntimos y no recalcula pedidos anteriores.
+
+La tarifa se define en `server/cajita-pricing.js`. Recomienda y Cajita leen la oferta publicada por `/api/cajita/checkout`. En lanzamiento el total de recogida es 58 €, 51 €, 44 € o 37 € según los descuentos seleccionados.
 
 ## Cloudflare y proveedores
 

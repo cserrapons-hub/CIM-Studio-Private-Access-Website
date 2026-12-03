@@ -10,7 +10,7 @@ import {sendCajitaOrderEmails} from '../server/cajita-mail.js';
 
 test('paid Cajita remains queued through receiver outage and replay, and emails have separate timing',async t=>{
  const s=await fixture(); t.after(()=>s.close());
- for(const path of ['referrals-migration.sql','migrations/0011_cajita_production_sync.sql']){
+ for(const path of ['referrals-migration.sql','migrations/0011_cajita_production_sync.sql','migrations/0013_cajita_commercial_amounts.sql']){
   s.forms.sqlite.exec(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
  }
  const origin='https://cim-referrals-test.pages.dev',receiver='https://isolated-cim.example.test';
@@ -104,6 +104,7 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
 test('pickup confirmations use the live buyer email and omit empty shipping details',async t=>{
  const s=await fixture(); t.after(()=>s.close());
  s.forms.sqlite.exec(readFileSync(new URL('../referrals-migration.sql',import.meta.url),'utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  const order={id:crypto.randomUUID(),live:1,shipping:0,subtotal:4500,coupon_count:1,owner_hash:'unused',origin:'https://cimstudio.es'};
  s.forms.sqlite.prepare("INSERT INTO cajita_orders(id,live,shipping,subtotal,coupon_count,origin,created_at,state) VALUES(?,1,0,4500,1,?,?,'paid')")
   .run(order.id,order.origin,Date.now());
@@ -122,6 +123,7 @@ test('pickup confirmations use the live buyer email and omit empty shipping deta
 test('confirmation status trusts only the stored order on the matching origin',async t=>{
  const s=await fixture(); t.after(()=>s.close());
  s.forms.sqlite.exec(readFileSync(new URL('../referrals-migration.sql',import.meta.url),'utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  const {onRequest}=await import('../functions/api/cajita/status.js');
  const origin='https://cim-referrals-test.pages.dev',id=crypto.randomUUID();
  s.forms.sqlite.prepare('INSERT INTO cajita_orders(id,coupon_count,subtotal,shipping,live,origin,created_at) VALUES(?,0,5000,0,0,?,?)')
