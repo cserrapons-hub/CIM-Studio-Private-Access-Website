@@ -16,6 +16,11 @@ async function verify(){
     title.textContent='Gracias por tu compra.';
     status.hidden=true;
     document.querySelector('#purchase-reference').textContent=reference;
+    const pickup=document.querySelector('#purchase-pickup');
+    if(result.pickupWindow){
+     pickup.textContent='Recogida en el taller de Sa Pobla: '+result.pickupWindow;
+     pickup.hidden=false;
+    }
     document.querySelector('#purchase-confirmed').hidden=false;
     sessionStorage.setItem('cajita-receipt',reference);
     sessionStorage.removeItem('cajita-attempt');

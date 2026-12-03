@@ -7,6 +7,6 @@ export async function onRequest({request,env}){
   return json({error:'not_found'},404);
  if(!env.FORMS_DB)return json({error:'unavailable'},503);
  const origin=new URL(request.url).origin;
- const order=await env.FORMS_DB.prepare('SELECT state FROM cajita_orders WHERE id=? AND origin=?').bind(reference,origin).first();
- return order?json({state:order.state,reference}):json({error:'not_found'},404);
+ const order=await env.FORMS_DB.prepare('SELECT state,pickup_window FROM cajita_orders WHERE id=? AND origin=?').bind(reference,origin).first();
+ return order?json({state:order.state,reference,...(order.state==='paid'&&order.pickup_window?{pickupWindow:order.pickup_window}:{})}):json({error:'not_found'},404);
 }

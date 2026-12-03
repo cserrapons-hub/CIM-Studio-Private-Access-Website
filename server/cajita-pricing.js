@@ -7,10 +7,18 @@ const cutoff=Date.parse('2027-01-01T00:00:00+01:00');
 const launchPrice=5800;
 const standardPrice=7000;
 
+const madridDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',dateStyle:'short'});
+
+export function pickupWindow(at=Date.now()){
+ const day=madridDay.format(at);
+ if(day<'2026-12-01'||day>'2026-12-31')return null;
+ return (day<='2026-12-16'?'24 de diciembre de 2026':'4 de enero de 2027')+', de 15:00 a 18:00 h';
+}
+
 export function cajitaOffer(at=Date.now()){
  const launch=at<cutoff;
  return {price:launch?launchPrice:standardPrice,launch,launchEndsOn,standardPrice,
-  shipping:SHIPPING_CENTS,coupon:COUPON_CENTS,maxCoupons:MAX_COUPONS};
+  shipping:SHIPPING_CENTS,pickupWindow:pickupWindow(at),coupon:COUPON_CENTS,maxCoupons:MAX_COUPONS};
 }
 
 // Orders and notices created before denomination tracking retain their original €5 units.

@@ -18,7 +18,9 @@ const endpoint='/api/cajita/checkout';
 async function setup(){
  const response=await fetch(endpoint),offer=await response.json();
  if(!response.ok)throw Error();
- document.querySelector('#price').textContent=money(offer.price)+' (IVA incluido)';
+ document.querySelector('#price').textContent=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(offer.price/100);
+ document.querySelector('#price-tax').hidden=false;
+ document.querySelector('#price-launch').hidden=!offer.launch;
  if(!offer.available){status.textContent='La compra aún no está disponible.';return;}
  if(offer.test)status.textContent='Modo de prueba de Stripe.';
  document.querySelector('#invoice-guidance').hidden=!offer.businessTaxDetails;
@@ -44,11 +46,14 @@ async function setup(){
   const {count,delivery}=selection;
   const discount=couponValues.slice(0,count).reduce((sum,value)=>sum+value,0),shipping=delivery==='shipping'?offer.shipping:0;
   const subtotal=offer.price-discount;
-  return {price:offer.price,discount,shipping,subtotal,total:subtotal+shipping};
+  return {price:offer.price,discount,shipping,subtotal,total:subtotal+shipping,pickupWindow:delivery==='pickup'?offer.pickupWindow:null};
  };
  const refresh=()=>{
-  const selection=data(),{price,discount,shipping,subtotal,total}=summary(selection);
+  const selection=data(),{price,discount,shipping,subtotal,total,pickupWindow}=summary(selection);
   addressFields.disabled=addressFields.hidden=selection.delivery!=='shipping';
+  const pickup=document.querySelector('#pickup-summary');
+  document.querySelector('#pickup-label').hidden=pickup.hidden=!pickupWindow;
+  pickup.textContent=pickupWindow||'';
   document.querySelector('#product-price').textContent=money(price);
   document.querySelector('#discount').textContent=(discount?'−':'')+money(discount);
   document.querySelector('#subtotal').textContent=money(subtotal);
@@ -89,11 +94,12 @@ async function setup(){
   sessionStorage.setItem('cajita-attempt',JSON.stringify({selection,id,quote}));
   try{
    const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id,...selections,total:quote.total,shipTo,access})});
+    body:JSON.stringify({id,...selections,total:quote.total,pickupWindow:quote.pickupWindow,shipTo,access})});
    const reply=await result.json();
    if(result.status===409)sessionStorage.removeItem('cajita-attempt');
    if(reply.error==='shipping_zone'){status.textContent='El envío está disponible para códigos postales de Baleares y Península.';return;}
    if(reply.error==='shipping_address'){status.textContent='Revisa el nombre y la dirección de envío.';return;}
+   if(reply.error==='pickup_changed'){status.textContent='Ha cambiado la fecha de recogida. Recarga la página para consultar la fecha actualizada.';return;}
    if(reply.error==='price_changed'){status.textContent='El precio ha cambiado. Recarga la página para consultar el total actualizado.';return;}
    if(!result.ok)throw Error();
    location.assign(reply.url);

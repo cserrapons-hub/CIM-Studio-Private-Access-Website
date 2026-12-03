@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
 import {handleReferralLink,handleReferralDashboard,recordReferralSignup,reconcileReferrals} from '../server/referrals.js';
 import {handlePublicNewsletter} from '../server/newsletter-public.js';
+import {pickupWindow} from '../server/cajita-pricing.js';
 import {cajitaPrice,handleCajita,handleStripeWebhook} from '../server/cajita.js';
 import {fixture,policy} from './helpers/launch-fixture.mjs';
 import {controlledTestBoundary} from '../server/controlled-test.js';
@@ -29,6 +30,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  t.after(()=>s.close());
  s.forms.sqlite.exec(migration);
  s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
  const rows=table=>s.forms.sqlite.prepare('SELECT * FROM '+table).all();
  const origin=preview?'https://cim-referrals-test.pages.dev':'https://cimstudio.es';
  const shop=preview?origin:'https://checkout.example.test';
@@ -365,6 +367,7 @@ test('Shipping eligibility accepts other Balearic islands and mainland provinces
  t.after(()=>s.close());
  s.forms.sqlite.exec(migration);
  s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
  const origin='https://checkout.example.test';
  Object.assign(s.env,{CAJITA_TEST_ENABLED:'true',CAJITA_TEST_ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_simulated',STRIPE_WEBHOOK_SECRET:'whsec_simulated'});
  t.mock.method(globalThis,'fetch',async(_url,{body})=>Response.json({
@@ -385,6 +388,7 @@ test('checkout preserves the December quote when payment settles after midnight 
  t.after(()=>s.close());
  s.forms.sqlite.exec(migration);
  s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
  const origin='https://checkout.example.test',endpoint=origin+'/api/cajita/checkout';
  Object.assign(s.env,{CAJITA_TEST_ENABLED:'true',CAJITA_TEST_ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_simulated',STRIPE_WEBHOOK_SECRET:'whsec_simulated'});
  let at=Date.parse('2026-12-31T22:59:59Z');
@@ -416,4 +420,14 @@ test('checkout preserves the December quote when payment settles after midnight 
  assert.equal(payment.status,204);
  const row=s.forms.sqlite.prepare('SELECT subtotal,state FROM cajita_orders WHERE id=?').get(december);
  assert.deepEqual({...row},{subtotal:5800,state:'paid'});
+});
+
+test('campaign pickup dates use Madrid midnight throughout 16, 17 and 31 December',()=>{
+ const first='24 de diciembre de 2026, de 15:00 a 18:00 h';
+ const second='4 de enero de 2027, de 15:00 a 18:00 h';
+ for(const [iso,expected] of [
+  ['2026-12-15T23:00:00Z',first],['2026-12-16T22:59:59.999Z',first],
+  ['2026-12-16T23:00:00Z',second],['2026-12-17T22:59:59Z',second],
+  ['2026-12-31T22:59:59.999Z',second],['2026-12-31T23:00:00Z',null],
+ ]) assert.equal(pickupWindow(Date.parse(iso)),expected,iso);
 });

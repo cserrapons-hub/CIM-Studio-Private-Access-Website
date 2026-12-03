@@ -32,6 +32,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
   `Transporte: ${money(order.shipping)}`,
   `Total pagado (IVA incluido): ${money(total)}`,
   `Entrega: ${delivery}`,
+  order.pickup_window&&`Recogida: ${order.pickup_window}`,
   deliveryAddress&&`Dirección de envío: ${parts(destination.name===buyer.name||destination.name===buyer.individual_name?null:destination.name,deliveryAddress)}`,
  ].filter(Boolean).join('\n');
  const prefix=preview?'[Sandbox] ':'';

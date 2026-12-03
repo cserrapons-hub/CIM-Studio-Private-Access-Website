@@ -27,7 +27,7 @@ cp recomienda/editorial.css recomienda/editorial.js recomienda/caja-regalo.webp 
 mkdir -p public/recomienda/confirmacion
 cp recomienda/confirmacion/index.html public/recomienda/confirmacion/
 cp recomienda/confirmation.js public/recomienda/
-cp cajita/index.html cajita/checkout.js public/cajita/
+cp cajita/index.html cajita/checkout.js cajita/cajita.css cajita/lana-mallorca.webp cajita/serra-tramuntana.webp public/cajita/
 mkdir -p public/cajita/confirmacion
 cp cajita/confirmacion/index.html cajita/confirmacion/status.js public/cajita/confirmacion/
 node scripts/prepare-legal.mjs

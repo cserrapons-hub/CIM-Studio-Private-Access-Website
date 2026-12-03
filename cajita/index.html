@@ -5,14 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Cajita de dos tazitas · CIM Studio</title>
-<link rel="stylesheet" href="/recomienda/recomienda.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/cim-editorial.css">
+<link rel="stylesheet" href="/cajita/cajita.css">
 <script src="/cajita/checkout.js" defer></script>
 </head>
 <body>
 <header class="site-header"><a href="/"><img src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a><nav><a href="/recomienda/">Recomendaciones</a></nav></header>
-<main><section class="signup">
-<h1>Cajita de dos tazitas artesanales</h1>
-<p><strong id="price"></strong></p>
+<main class="cajita-layout">
+<section class="cajita-hero" aria-labelledby="cajita-title">
+<img class="cajita-cover" src="/recomienda/caja-regalo.webp" alt="Caja regalo de CIM Studio con dos tazas artesanales" fetchpriority="high">
+<div class="cajita-buy" id="compra">
+<h1 id="cajita-title">Cajita de dos tazitas artesanales</h1>
+<p class="cajita-price" id="price"></p>
+<p class="cajita-tax" id="price-tax" hidden>IVA incluido.</p>
+<p class="cim-small" id="price-launch" hidden>Precio válido hasta el 31 de diciembre.</p>
 <p>Recogida gratuita en el taller de Sa Pobla. Envío a Mallorca, resto de Baleares y Península por 15,40 € IVA incluido por cajita.</p>
 <p class="fine">Los cupones se aplican al producto. El envío se suma después del descuento.</p>
 <p><a href="/recomienda/#mi-enlace">Solicita tu enlace privado para aplicar tus descuentos</a>.</p>
@@ -34,6 +41,8 @@
 <label for="count">Cupones de descuento</label>
 <select id="count" name="count"><option value="0">Sin descuentos</option></select>
 <dl aria-live="polite">
+<dt>Cantidad</dt><dd>1 cajita</dd>
+<dt id="pickup-label" hidden>Recogida</dt><dd id="pickup-summary" hidden></dd>
 <dt>Precio de la cajita</dt><dd id="product-price"></dd>
 <dt>Descuento en el producto</dt><dd id="discount"></dd>
 <dt>Producto con descuento</dt><dd id="subtotal"></dd>
@@ -42,10 +51,48 @@
 </dl>
 <p class="fine">Consulta las <a href="#condiciones">condiciones de compra y privacidad</a> antes de continuar al pago.</p>
 <p class="fine" id="invoice-guidance" hidden>Si compras como empresa o profesional, indica en Stripe la razón social, el identificador fiscal y el domicilio de facturación. Para una compra particular, solo indica el identificador fiscal si necesitas factura completa.</p>
-<button type="submit">Continuar a Stripe</button>
+<button class="primary" type="submit">Continuar a Stripe</button>
 </form>
 <p id="status" role="status" aria-live="polite"></p>
+</div></section>
+<div class="cajita-story">
+<section><h2>¿Qué te llevas?</h2>
+<p>Un regalo menos en tu lista de regalos pendientes de esta Navidad.</p>
+<p>Un regalo artesanal, con alma, hecho aquí, en Mallorca.</p>
 </section>
+<section><h2>¿Y por qué tiene alma?</h2>
+<p>Bueno, podríamos decir que es simplemente una caja de cartón con dos tazas de cortado dentro.</p>
+<p>Pero hay algo más.</p>
+<p>La caja la ha fabricado la Fundación Juan XXIII, en uno de sus proyectos de inclusión laboral.</p>
+<p>La lana de oveja que protege las tazas es de Mallorca, producida por Aina Canyellas en su finca de Lloseta.</p>
+<div class="story-pair">
+<img class="story-wool" src="/cajita/lana-mallorca.webp" alt="Textura de la lana de oveja de Mallorca" width="600" height="800" loading="lazy" decoding="async">
+<img class="story-serra" src="/cajita/serra-tramuntana.webp" alt="Piedra caliza, vegetación y montañas de la Serra de Tramuntana" width="600" height="800" loading="lazy" decoding="async">
+</div>
+<p>Para los bordes de las tazas nos hemos inspirado en la Serra de Tramuntana, que hemos reinterpretado de una manera bastante minimalista.</p>
+<p>Y en su interior hemos dejado un pequeño detalle que descubrirás con el último sorbo: lo que básicamente te encuentras en cualquier punto de la Serra, una cabra y un cabrito.</p>
+</section>
+<section><h2>¿Cómo te lo llevas?</h2>
+<p>Lo compras online, lo recoges en nuestro taller o lo recibes en casa.</p>
+<p>Compras artesanía.</p>
+<p>Compras local.</p>
+<p>A un solo clic.</p>
+</section>
+<section><h2>¿Para quién es?</h2>
+<p>Para cualquier amante de nuestra tierra.</p>
+<p>Amante de los cortados.</p>
+<p>Amante de lo artesanal y del producto local.</p>
+<p>¿Nada de eso?</p>
+<p>Entonces no es para ti.</p>
+</section>
+<section><h2>¿Cuándo te lo llevas?</h2>
+<p>Si lo compras hasta el 16 de diciembre incluido, podrás recogerlo en nuestro taller de Sa Pobla el 24 de diciembre, de 15:00 a 18:00 h.</p>
+<p>Si lo compras hasta el 31 de diciembre incluido, podrás recogerlo el 4 de enero, de 15:00 a 18:00 h.</p>
+<p>También puedes solicitar el envío a domicilio, aunque en ese caso no podemos garantizarte una fecha de entrega.</p>
+<p>¿Por?</p>
+<p>Porque hay cosas que no están en nuestras manos.</p>
+</section>
+</div>
 <section id="condiciones">
 <h2>Condiciones de compra</h2>
 <p>Vende CIM STUDIO ESPJ, NIF E88749155, Carrer Joan Sindic, 7, planta baja, 07420 Sa Pobla, Illes Balears, España. Para pedidos, entrega, incidencias y devoluciones, escribe a <a href="mailto:pedidos@cimstudio.es">pedidos@cimstudio.es</a>.</p>

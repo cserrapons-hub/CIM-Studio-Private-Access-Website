@@ -75,6 +75,7 @@ function purchasePayload(order,row,{session,payment,total}){
   reference:order.id,stripe_session:session.id,stripe_payment:payment.id,
   paid_at:new Date(row.paid_at*1000).toISOString(),live:false,currency:'eur',sku:'cajita-two-mugs',quantity:1,
   delivery:order.shipping?'shipping':'pickup',
+  ...(order.pickup_window?{pickup_window:order.pickup_window}:{}),
   customer:{name:buyer.name,email:buyer.email,phone:buyer.phone||'',tax_id:buyer.tax_ids?.[0]?.value||'',billing:cleanAddress(buyer.address),
    ...(buyer.business_name?{company:buyer.business_name}:{}),...(buyer.individual_name?{contact:buyer.individual_name}:{})},
   destination:order.shipping?{...cleanAddress(shipping.address),name:shipping.name}:null,

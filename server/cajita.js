@@ -38,14 +38,14 @@ export async function handleCajita(request,env){
  try{
   const origin=new URL(request.url).origin;
   const mode=checkoutMode(env,origin);
-  const offer=cajitaOffer(),{price}=offer;
+  const at=Date.now(),offer=cajitaOffer(at),{price}=offer;
   if(request.method==='GET')return json({available:mode!==null,test:mode==='test',
    businessTaxDetails:productionSyncEnabled(env,origin),...offer});
   if(request.method!=='POST')return json({error:'method'},405);
   if(!mode)throw new Rejection('unavailable',503);
   const live=Number(mode==='live');
   if(request.headers.get('Origin')!==origin||request.headers.get('Sec-Fetch-Site')==='cross-site')throw new Rejection('origin',403);
-  const {id,count,delivery,access,shipTo,total}=await readJson(request);
+  const {id,count,delivery,access,shipTo,total,pickupWindow}=await readJson(request);
   if(typeof id!=='string'||!UUID.test(id)||!Number.isInteger(count)||count<0||count>MAX_COUPONS||
    !['pickup','shipping'].includes(delivery)||!Number.isInteger(total))
    throw new Rejection('invalid');
@@ -54,7 +54,9 @@ export async function handleCajita(request,env){
   const subtotal=total-shipping,discount=price-subtotal;
   if(subtotal<=0)throw new Rejection('price_changed',409);
   const db=env.FORMS_DB;
-  const existing=await db.prepare('SELECT 1 AS present FROM cajita_orders WHERE id=?').bind(id).first();
+  const existing=await db.prepare('SELECT pickup_window FROM cajita_orders WHERE id=?').bind(id).first();
+  const pickup=delivery==='pickup'?(existing?existing.pickup_window:offer.pickupWindow):null;
+  if(pickupWindow!==undefined&&pickupWindow!==pickup)throw new Rejection('pickup_changed',409);
   if(!existing&&(discount<count*LEGACY_COUPON_CENTS||discount>count*COUPON_CENTS))throw new Rejection('price_changed',409);
   await throttle(request,env,'checkout');
   const owner=count?await ownerForToken(env,access):null;
@@ -63,9 +65,9 @@ export async function handleCajita(request,env){
    ' ORDER BY c.value_cents DESC,c.coupon_id LIMIT ?';
   const matches='(SELECT COUNT(*)=? AND COALESCE(SUM(value_cents),0)=? FROM ('+selected+'))';
   await db.batch([
-   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,discount_cents) '+
-    'SELECT ?,?,?,?,?,?,?,?,? WHERE '+matches)
-    .bind(id,owner,count,subtotal,shipping,live,origin,Date.now(),discount,count,discount,owner,count),
+   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,discount_cents,pickup_window) '+
+    'SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+matches)
+    .bind(id,owner,count,subtotal,shipping,live,origin,at,discount,pickup,count,discount,owner,count),
    ...(destination?[db.prepare('INSERT OR IGNORE INTO cajita_shipping_destinations(order_id,address_hash) '+
     "SELECT id,? FROM cajita_orders WHERE id=? AND owner_hash IS ? AND coupon_count=? AND subtotal=? AND shipping=? AND origin=? AND live=? AND state='open' AND stripe_session IS NULL")
     .bind(destinationHash,id,owner,count,subtotal,shipping,origin,live)]:[]),
@@ -91,6 +93,7 @@ export async function handleCajita(request,env){
    'payment_intent_data[metadata][coupon_count]':String(count),
    success_url:origin+'/cajita/confirmacion/',cancel_url:origin+'/cajita/?resultado=cancelado',
   });
+  if(order.pickup_window)params.set('custom_text[submit][message]','Recogida en Sa Pobla: '+order.pickup_window);
   if(productionSyncEnabled(env,origin))params.set('tax_id_collection[enabled]','true');
   if(destination){
    params.set('line_items[1][price_data][product_data][name]','Envío a Baleares o Península');
