@@ -11,7 +11,12 @@ import {referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
 const verificationCodes=new Set(['campaign','contacts'].flatMap(prefix=>['request','timeout','network','redirect','http','response','configuration','identity','optin'].map(suffix=>prefix+'_'+suffix)));
 const rejectionCodes=new Set(['method','origin','invalid','consent','challenge','subscriber_type','rate','conflict','pending']);
-function publicPolicy(){return {approved:legalReady(),version:legal.version,es:{consent:consent.es.subscribe},en:{consent:consent.en.subscribe}};}
+const referralConsent = {
+ ca:'Accept rebre novetats de sa col·lecció per correu electrònic i he llegit sa política de privacitat (apartat «Privacitat» de sa pàgina principal).',
+ es:'Acepto recibir novedades de la colección por email y he leído la política de privacidad (apartado «Privacidad» de la página principal).',
+ en:'I agree to receive collection news by email and have read the privacy policy (under Privacy on the home page).'
+};
+function publicPolicy(){return {approved:legalReady(),version:legal.version,ca:{consent:consent.ca.subscribe},es:{consent:consent.es.subscribe},en:{consent:consent.en.subscribe}};}
 export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=publicPolicy(),profile=newsletterRelease,now=new Date(),logger=entry=>console.error(JSON.stringify(entry))}={}){
  // This correlation ID is generated here, never copied from visitor input or D1.
  const diagnosticId=crypto.randomUUID();
@@ -71,7 +76,9 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   if(!Array.isArray(contacts)||contacts.length>=100||contacts.some(c=>!c||typeof c.email!=='string'||!c.campaign?.campaignId))throw new Rejection('unavailable',503);
   if(contacts.some(c=>c.email.trim().toLowerCase()===data.email&&c.campaign.campaignId===campaign))throw new Rejection('pending',409);
   step('consent_persistence','consent_storage');
-  await recordNewsletterConsent(env,{...data,requestId:raw.requestId,legalVersion:raw.legalVersion},now,policy);
+  const evidencePolicy = raw.consentSource==='referral-form' && policy[data.language]?.consent
+   ? {...policy,[data.language]:{...policy[data.language],consent:referralConsent[data.language]}} : policy;
+  await recordNewsletterConsent(env,{...data,requestId:raw.requestId,legalVersion:raw.legalVersion},now,evidencePolicy);
   step('d1_delivery_claim','delivery_claim_storage');
   const claim=await db.prepare("INSERT OR IGNORE INTO newsletter_html_deliveries(request_id,subject_hash,state,started_at,updated_at,lease_until) VALUES(?,?,'sending',?,?,?) RETURNING request_id").bind(raw.requestId,subject,now.toISOString(),now.toISOString(),Math.floor(now.getTime()/1000)+30).first();
   if(!claim)throw new Rejection('pending',409);owned=raw.requestId;

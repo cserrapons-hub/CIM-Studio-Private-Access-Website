@@ -149,7 +149,7 @@ form.addEventListener('submit',async event=>{
  say(feedback,'Enviando solicitud…');
  const email=form.elements.email.value.trim().toLowerCase();
  const payload={
-  email,consent:form.elements.consent.checked,language:'es',subscriberType:'profesional',
+  email,consent:form.elements.consent.checked,language:document.documentElement.lang,consentSource:'referral-form',subscriberType:'profesional',
   website:form.elements.website.value,legalVersion:settings.legalVersion,token,
   requestId:requestId||crypto.randomUUID(),
   ...(settings.referralsEnabled?{referralCode}:{})

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="ca">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,117 +15,117 @@
 <script id="turnstile-api" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async></script>
 <script src="/recomienda/recomienda.js" defer></script>
 <script src="/recomienda/editorial.js"></script>
-</head>
-<body class="referral-landing">
+<link rel="stylesheet" href="/studio.css"><script src="/studio-language.js"></script></head>
+<body class="referral-landing"><nav class="referral-languages" aria-label="Idioma"><button type="button" data-lang="es">ES</button><span aria-hidden="true">/</span><button type="button" data-lang="ca">CAT</button><span aria-hidden="true">/</span><button type="button" data-lang="en">EN</button></nav>
 <header class="landing-header referral-overview">
   <a href="/" aria-label="CIM Studio, inicio"><img class="landing-logo" src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a>
 </header>
 <main class="cim-copy">
   <section class="product layout referral-overview">
     <div class="product-copy">
-      <h1>Te presentamos nuestro primer producto.</h1>
-      <p class="product-lead">Y, curiosamente, no es una lámpara.</p>
-      <p>Está pensado para regalar e inspirado en la Serra de Tramuntana.</p>
-      <p>Formará parte de nuestro catálogo para hoteles boutique, presentado como un souvenir de lujo.</p>
+      <h1><span lang="ca" data-copy>Te presentam es nostre primer producte.</span><span lang="es" data-copy>Te presentamos nuestro primer producto.</span><span lang="en" data-copy>Meet our first product.</span></h1>
+      <p class="product-lead"><span lang="ca" data-copy>I, curiosament, no és una làmpada.</span><span lang="es" data-copy>Y, curiosamente, no es una lámpara.</span><span lang="en" data-copy>As it happens, it isn’t a light.</span></p>
+      <p><span lang="ca" data-copy>Està pensat per regalar i inspirat en sa Serra de Tramuntana.</span><span lang="es" data-copy>Está pensado para regalar e inspirado en la Serra de Tramuntana.</span><span lang="en" data-copy>Made for giving, inspired by the Serra de Tramuntana.</span></p>
+      <p><span lang="ca" data-copy>Formarà part des nostre catàleg per a hotels boutique, com a record de luxe.</span><span lang="es" data-copy>Formará parte de nuestro catálogo para hoteles boutique, presentado como un souvenir de lujo.</span><span lang="en" data-copy>It will join our collection for boutique hotels as a keepsake for their guests.</span></p>
       <div id="launch-copy" hidden>
-        <p>Su precio rondará los <span id="standard-price"></span>.</p>
-        <p><strong class="cim-emphasis">Hoy queremos ofrecértelo a ti por mucho menos.</strong></p>
+        <p><span lang="ca" data-copy>Es seu preu rondarà els</span><span lang="es" data-copy>Su precio rondará los</span><span lang="en" data-copy>Its price will be around</span> <span id="standard-price"></span>.</p>
+        <p><strong class="cim-emphasis"><span lang="ca" data-copy>Avui te’l volem oferir per molt manco.</span><span lang="es" data-copy>Hoy queremos ofrecértelo a ti por mucho menos.</span><span lang="en" data-copy>Today we’d like to offer it to you for less.</span></strong></p>
       </div>
     </div>
     <div class="product-visual">
       <img src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Caja regalo CIM Studio abierta con dos tazitas artesanales de cerámica">
-      <a class="primary cim-action" id="product-cta" href="/cajita/">Ver la caja regalo</a>
+      <a class="primary cim-action" id="product-cta" href="/cajita/"><span lang="ca" data-copy>Veure sa capsa regal</span><span lang="es" data-copy>Ver la caja regalo</span><span lang="en" data-copy>View the gift box</span></a>
     </div>
   </section>
   <section class="referral-invitation layout cim-section-rule referral-overview" aria-labelledby="invitation-title">
-    <h2 id="invitation-title">¿Quieres conseguirla por aún menos?</h2>
-    <p>Recomienda CIM Studio a otros profesionales y conseguid ambos 7 € de descuento.</p>
-    <a class="primary cim-action" href="#mi-enlace">QUIERO RECOMENDAR CIM STUDIO</a>
+    <h2 id="invitation-title"><span lang="ca" data-copy>La vols aconseguir per encara manco?</span><span lang="es" data-copy>¿Quieres conseguirla por aún menos?</span><span lang="en" data-copy>Would you like to save a little more?</span></h2>
+    <p><span lang="ca" data-copy>Recomana CiM Studio a altres professionals i tots dos vos enduis 7 € de descompte.</span><span lang="es" data-copy>Recomienda CIM Studio a otros profesionales y conseguid ambos 7 € de descuento.</span><span lang="en" data-copy>Recommend CIM Studio to another professional and you’ll each receive €7 off.</span></p>
+    <a class="primary cim-action" href="#mi-enlace"><span lang="ca" data-copy>VULL RECOMANAR CIM STUDIO</span><span lang="es" data-copy>QUIERO RECOMENDAR CIM STUDIO</span><span lang="en" data-copy>RECOMMEND CIM STUDIO</span></a>
   </section>
   <section class="cim-section-rule referral-overview" aria-labelledby="steps-title">
     <div class="layout">
-      <h2 id="steps-title">¿Cómo funciona?</h2>
+      <h2 id="steps-title"><span lang="ca" data-copy>Com funciona?</span><span lang="es" data-copy>¿Cómo funciona?</span><span lang="en" data-copy>How does it work?</span></h2>
       <ol class="steps">
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 7l3-3a4 4 0 016 6l-3 3m-2 4-3 3a4 4 0 01-6-6l3-3m1 4 6-6"/></svg>
-          <h3 class="cim-heading-small">01. Comparte</h3><p>Envía tu enlace personal a otros profesionales.</p>
+          <h3 class="cim-heading-small"><span lang="ca" data-copy>01. Comparteix</span><span lang="es" data-copy>01. Comparte</span><span lang="en" data-copy>01. Share</span></h3><p><span lang="ca" data-copy>Envia es teu enllaç personal a altres professionals.</span><span lang="es" data-copy>Envía tu enlace personal a otros profesionales.</span><span lang="en" data-copy>Send your personal link to other professionals.</span></p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="m3 6 9 7 9-7"/></svg>
-          <h3 class="cim-heading-small">02. Invita</h3><p>Ellos se suscriben y confirman su correo.</p>
+          <h3 class="cim-heading-small"><span lang="ca" data-copy>02. Convida</span><span lang="es" data-copy>02. Invita</span><span lang="en" data-copy>02. Invite</span></h3><p><span lang="ca" data-copy>Se subscriuen i confirmen es seu correu.</span><span lang="es" data-copy>Ellos se suscriben y confirman su correo.</span><span lang="en" data-copy>They sign up and confirm their email address.</span></p>
         </li>
         <li>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11h18v4H3zm2 4h14v7H5zm7-4v11m0-11C9 11 5 9 6 6c1-3 5-1 6 5Zm0 0c3 0 7-2 6-5-1-3-5-1-6 5Z"/></svg>
-          <h3 class="cim-heading-small">03. Gana</h3><p>Recibís 7 € de descuento cada uno.</p>
+          <h3 class="cim-heading-small"><span lang="ca" data-copy>03. Guanya</span><span lang="es" data-copy>03. Gana</span><span lang="en" data-copy>03. Enjoy</span></h3><p><span lang="ca" data-copy>Rebeu 7 € de descompte cadascun.</span><span lang="es" data-copy>Recibís 7 € de descuento cada uno.</span><span lang="en" data-copy>You each receive €7 off.</span></p>
         </li>
       </ol>
     </div>
   </section>
   <section class="savings layout cim-section-rule referral-overview" aria-labelledby="savings-title">
-    <h2 id="savings-title">Cuanto más compartes, menos pagas.</h2>
+    <h2 id="savings-title"><span lang="ca" data-copy>Com més comparteixes, manco pagues.</span><span lang="es" data-copy>Cuanto más compartes, menos pagas.</span><span lang="en" data-copy>The more you share, the more you save.</span></h2>
     <ul class="price-grid">
-      <li><h3 class="cim-heading-small">1 recomendación</h3><p class="discount cim-copy">−7 €</p><p class="final-price cim-small" data-coupons="1" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
-      <li><h3 class="cim-heading-small">2 recomendaciones</h3><p class="discount cim-copy">−14 €</p><p class="final-price cim-small" data-coupons="2" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
-      <li><h3 class="cim-heading-small">3 recomendaciones</h3><p class="discount cim-copy">−21 €</p><p class="final-price cim-small" data-coupons="3" hidden>Precio final <strong class="cim-copy cim-emphasis"></strong></p></li>
+      <li><h3 class="cim-heading-small"><span lang="ca" data-copy>1 recomanació</span><span lang="es" data-copy>1 recomendación</span><span lang="en" data-copy>1 referral</span></h3><p class="discount cim-copy">−7 €</p><p class="final-price cim-small" data-coupons="1" hidden><span lang="ca" data-copy>Preu final</span><span lang="es" data-copy>Precio final</span><span lang="en" data-copy>Final price</span> <strong class="cim-copy cim-emphasis"></strong></p></li>
+      <li><h3 class="cim-heading-small"><span lang="ca" data-copy>2 recomanacions</span><span lang="es" data-copy>2 recomendaciones</span><span lang="en" data-copy>2 referrals</span></h3><p class="discount cim-copy">−14 €</p><p class="final-price cim-small" data-coupons="2" hidden><span lang="ca" data-copy>Preu final</span><span lang="es" data-copy>Precio final</span><span lang="en" data-copy>Final price</span> <strong class="cim-copy cim-emphasis"></strong></p></li>
+      <li><h3 class="cim-heading-small"><span lang="ca" data-copy>3 recomanacions</span><span lang="es" data-copy>3 recomendaciones</span><span lang="en" data-copy>3 referrals</span></h3><p class="discount cim-copy">−21 €</p><p class="final-price cim-small" data-coupons="3" hidden><span lang="ca" data-copy>Preu final</span><span lang="es" data-copy>Precio final</span><span lang="en" data-copy>Final price</span> <strong class="cim-copy cim-emphasis"></strong></p></li>
     </ul>
-    <p id="price-note" class="cim-small cim-secondary">Los cupones se aplican al precio del producto. Envío no incluido.</p>
+    <p id="price-note" class="cim-small cim-secondary"><span lang="ca" data-copy>Es cupons s’apliquen al preu des producte. S’enviament no hi està inclòs.</span><span lang="es" data-copy>Los cupones se aplican al precio del producto. Envío no incluido.</span><span lang="en" data-copy>Vouchers apply to the product price. Shipping is extra.</span></p>
   </section>
   <section class="cim-section-rule referral-overview" id="mi-enlace" aria-labelledby="referrer-title">
     <div class="layout panel">
-      <h2 id="referrer-title">Empieza a compartir.</h2>
-      <p>Introduce tu correo electrónico y consigue tu enlace personal.</p>
+      <h2 id="referrer-title"><span lang="ca" data-copy>Comença a compartir.</span><span lang="es" data-copy>Empieza a compartir.</span><span lang="en" data-copy>Start sharing.</span></h2>
+      <p><span lang="ca" data-copy>Escriu es teu correu electrònic per obtenir es teu enllaç personal.</span><span lang="es" data-copy>Introduce tu correo electrónico y consigue tu enlace personal.</span><span lang="en" data-copy>Enter your email address to receive your personal link.</span></p>
       <form id="referral-form">
-        <label for="referral-email" class="visually-hidden">Tu correo electrónico</label>
+        <label for="referral-email" class="visually-hidden"><span lang="ca" data-copy>Es teu correu electrònic</span><span lang="es" data-copy>Tu correo electrónico</span><span lang="en" data-copy>Your email address</span></label>
         <input type="email" id="referral-email" required maxlength="254" autocomplete="email" placeholder="Tu correo electrónico">
-        <button class="primary cim-action" id="referral-submit" type="submit" disabled>OBTENER MI ENLACE PERSONAL</button>
+        <button class="primary cim-action" id="referral-submit" type="submit" disabled><span lang="ca" data-copy>OBTENIR ES MEU ENLLAÇ PERSONAL</span><span lang="es" data-copy>OBTENER MI ENLACE PERSONAL</span><span lang="en" data-copy>GET MY PERSONAL LINK</span></button>
         <div id="referral-security">
           <div id="referral-challenge"></div>
         </div>
         <p class="feedback status" id="referral-feedback" role="status" aria-live="polite"></p>
       </form>
-      <p><a id="consult-referrals" class="cim-inline-link cim-secondary" href="#referral-email">Consultar mis recomendaciones y descuentos</a></p>
-      <p id="access-help" class="cim-small cim-secondary" hidden>Solicita tu enlace privado con el mismo correo para consultar tu saldo.</p>
+      <p><a id="consult-referrals" class="cim-inline-link cim-secondary" href="#referral-email"><span lang="ca" data-copy>Consultar ses meves recomanacions i descomptes</span><span lang="es" data-copy>Consultar mis recomendaciones y descuentos</span><span lang="en" data-copy>View my referrals and discounts</span></a></p>
+      <p id="access-help" class="cim-small cim-secondary" hidden><span lang="ca" data-copy>Demana es teu enllaç privat amb es mateix correu per consultar es teu saldo.</span><span lang="es" data-copy>Solicita tu enlace privado con el mismo correo para consultar tu saldo.</span><span lang="en" data-copy>Request your private link using the same email address to check your balance.</span></p>
     </div>
   </section>
   <section class="layout panel" id="suscripcion" aria-labelledby="signup-title">
-    <h1 id="signup-title">Accede a nuestra lista de correo.</h1>
-    <p>Suscríbete para recibir novedades de CIM Studio. Confirma tu correo cuando recibas el mensaje.</p>
+    <h1 id="signup-title"><span lang="ca" data-copy>Entra a sa nostra llista de correu.</span><span lang="es" data-copy>Accede a nuestra lista de correo.</span><span lang="en" data-copy>Join our mailing list.</span></h1>
+    <p><span lang="ca" data-copy>Subscriu-te per rebre novetats de CiM Studio. Confirma es teu correu quan rebis es missatge.</span><span lang="es" data-copy>Suscríbete para recibir novedades de CIM Studio. Confirma tu correo cuando recibas el mensaje.</span><span lang="en" data-copy>Sign up for news from CIM Studio. When our email arrives, confirm your subscription.</span></p>
     <form id="signup-form" novalidate>
-      <label for="email">Correo electrónico profesional</label>
+      <label for="email"><span lang="ca" data-copy>Correu electrònic professional</span><span lang="es" data-copy>Correo electrónico profesional</span><span lang="en" data-copy>Professional email address</span></label>
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="tu@estudio.com">
       <input type="text" name="website" tabindex="-1" autocomplete="off" class="honeypot" aria-hidden="true">
-      <label class="consent"><input type="checkbox" name="consent" required> <span>Acepto recibir novedades de la colección por email y he leído la <a href="/" target="_blank" rel="noopener">política de privacidad (apartado «Privacidad» de la página principal)</a>.</span></label>
+      <label class="consent"><input type="checkbox" name="consent" required> <span><span lang="ca" data-copy>Accept rebre novetats de sa col·lecció per correu electrònic i he llegit sa</span><span lang="es" data-copy>Acepto recibir novedades de la colección por email y he leído la</span><span lang="en" data-copy>I agree to receive collection news by email and have read the</span> <a href="/" target="_blank" rel="noopener"><span lang="ca" data-copy>política de privacitat (apartat «Privacitat» de sa pàgina principal)</span><span lang="es" data-copy>política de privacidad (apartado «Privacidad» de la página principal)</span><span lang="en" data-copy>privacy policy (under Privacy on the home page)</span></a>.</span></label>
       <div id="signup-security">
         <div id="challenge"></div>
       </div>
-      <button class="primary cim-action" type="submit" id="submit" disabled>Solicitar acceso</button>
+      <button class="primary cim-action" type="submit" id="submit" disabled><span lang="ca" data-copy>Sol·licitar accés</span><span lang="es" data-copy>Solicitar acceso</span><span lang="en" data-copy>Request access</span></button>
       <p class="feedback status" id="feedback" role="status" aria-live="polite"></p>
     </form>
   </section>
   <section id="dashboard" class="layout panel cim-section-rule" aria-labelledby="dashboard-title" hidden>
-    <h1 id="dashboard-title">Tu enlace personal</h1>
+    <h1 id="dashboard-title"><span lang="ca" data-copy>Es teu enllaç personal</span><span lang="es" data-copy>Tu enlace personal</span><span lang="en" data-copy>Your personal link</span></h1>
     <p><a id="personal-link" href="#"></a></p>
     <div class="dashboard-actions">
-      <button class="primary cim-action" type="button" id="copy-link">Copiar enlace</button>
-      <a id="personal-whatsapp" class="primary cim-action" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp</a>
+      <button class="primary cim-action" type="button" id="copy-link"><span lang="ca" data-copy>Copiar s’enllaç</span><span lang="es" data-copy>Copiar enlace</span><span lang="en" data-copy>Copy link</span></button>
+      <a id="personal-whatsapp" class="primary cim-action" target="_blank" rel="noopener noreferrer"><span lang="ca" data-copy>Compartir per WhatsApp</span><span lang="es" data-copy>Compartir por WhatsApp</span><span lang="en" data-copy>Share on WhatsApp</span></a>
     </div>
     <p id="referral-stats" aria-live="polite"></p>
-    <p><a id="shop-link" href="/cajita/">Ver la caja regalo y aplicar mis descuentos</a></p>
-    <p class="cim-small cim-secondary">Solo cuentan las nuevas suscripciones profesionales confirmadas.</p>
+    <p><a id="shop-link" href="/cajita/"><span lang="ca" data-copy>Veure sa capsa regal i aplicar es meus descomptes</span><span lang="es" data-copy>Ver la caja regalo y aplicar mis descuentos</span><span lang="en" data-copy>View the gift box and use my discounts</span></a></p>
+    <p class="cim-small cim-secondary"><span lang="ca" data-copy>Només compten ses noves subscripcions professionals confirmades.</span><span lang="es" data-copy>Solo cuentan las nuevas suscripciones profesionales confirmadas.</span><span lang="en" data-copy>Only new, confirmed professional subscriptions count.</span></p>
   </section>
 </main>
 <footer class="landing-footer layout cim-section-rule cim-secondary">
   <details>
-    <summary>Preguntas frecuentes y condiciones</summary>
+    <summary><span lang="ca" data-copy>Preguntes freqüents i condicions</span><span lang="es" data-copy>Preguntas frecuentes y condiciones</span><span lang="en" data-copy>Frequently asked questions and terms</span></summary>
     <dl>
-      <dt class="cim-emphasis">¿Cuándo recibimos el descuento?</dt><dd>Una vez confirmada una nueva suscripción profesional atribuida a tu enlace o correo.</dd>
-      <dt class="cim-emphasis">¿Cuántos cupones puedo usar?</dt><dd>Hasta tres cupones por caja, aplicados al producto. Los cupones ya emitidos conservan su importe. Puedes guardar el resto para otras cajas y seguir usándolos en 2027.</dd>
-      <dt class="cim-emphasis">¿Cuánto cuesta la entrega?</dt><dd>La recogida en el taller de Sa Pobla es gratuita. El envío a Mallorca, resto de Baleares y Península cuesta 15,40 € IVA incluido por caja y se suma después del descuento.</dd>
+      <dt class="cim-emphasis"><span lang="ca" data-copy>Quan rebrem es descompte?</span><span lang="es" data-copy>¿Cuándo recibimos el descuento?</span><span lang="en" data-copy>When do we receive our discount?</span></dt><dd><span lang="ca" data-copy>Quan es confirmi una nova subscripció professional atribuïda al teu enllaç o correu.</span><span lang="es" data-copy>Una vez confirmada una nueva suscripción profesional atribuida a tu enlace o correo.</span><span lang="en" data-copy>Once a new professional subscription linked to your referral link or email address is confirmed.</span></dd>
+      <dt class="cim-emphasis"><span lang="ca" data-copy>Quants de cupons puc emprar?</span><span lang="es" data-copy>¿Cuántos cupones puedo usar?</span><span lang="en" data-copy>How many vouchers can I use?</span></dt><dd><span lang="ca" data-copy>Fins a tres cupons per capsa, aplicats al producte. Es cupons ja emesos conserven es seu import. Pots guardar sa resta per a altres capses i continuar emprant-los el 2027.</span><span lang="es" data-copy>Hasta tres cupones por caja, aplicados al producto. Los cupones ya emitidos conservan su importe. Puedes guardar el resto para otras cajas y seguir usándolos en 2027.</span><span lang="en" data-copy>Use up to three vouchers per box towards the product price. Existing vouchers keep their original value. Save the rest for other boxes, including in 2027.</span></dd>
+      <dt class="cim-emphasis"><span lang="ca" data-copy>Quant costa s’entrega?</span><span lang="es" data-copy>¿Cuánto cuesta la entrega?</span><span lang="en" data-copy>How much is delivery?</span></dt><dd><span lang="ca" data-copy>Sa recollida al taller de sa Pobla és gratuïta. S’enviament a Mallorca, a sa resta de ses Balears i a sa Península costa 15,40 € per capsa, IVA inclòs, i se suma després des descompte.</span><span lang="es" data-copy>La recogida en el taller de Sa Pobla es gratuita. El envío a Mallorca, resto de Baleares y Península cuesta 15,40 € IVA incluido por caja y se suma después del descuento.</span><span lang="en" data-copy>Collection from our Sa Pobla studio is free. Shipping to Mallorca, the other Balearic Islands and mainland Spain costs €15.40 including VAT per box, added after discounts.</span></dd>
     </dl>
   </details>
   <nav aria-label="Información legal">
-    <a href="/cajita/#condiciones">Compra y privacidad de pedidos</a>
-    <a href="/">Aviso legal, privacidad y cookies de CIM Studio</a>
+    <a href="/cajita/#condiciones"><span lang="ca" data-copy>Compra i privacitat de ses comandes</span><span lang="es" data-copy>Compra y privacidad de pedidos</span><span lang="en" data-copy>Purchase terms and order privacy</span></a>
+    <a href="/"><span lang="ca" data-copy>Avís legal, privacitat i galetes de CiM Studio</span><span lang="es" data-copy>Aviso legal, privacidad y cookies de CIM Studio</span><span lang="en" data-copy>CIM Studio legal notice, privacy and cookies</span></a>
   </nav>
   <a href="/" aria-label="CIM Studio, inicio"><img class="landing-logo" src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a>
 </footer>

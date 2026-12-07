@@ -12,8 +12,9 @@ test('subscriber audience remains required with unchanged provider values and co
 });
 test('open private access has the approved descriptions and CTA without duplicate promotion blocks',()=>{
  const html=readFileSync('public/index.html','utf8'),js=readFileSync('public/script.js','utf8');
- assert.match(html,/<h1 data-i18n="title">Accede a nuestra<br>colección privada\.<\/h1>/);
- assert.match(html,/<p class="intro" data-i18n="intro">Suscríbete a nuestra newsletter/);assert.match(js,/Subscribe to our newsletter to discover/);
- assert.match(html,/Durante nuestro primer año, las novedades y los enlaces de compra/);assert.doesNotMatch(html,/data-i18n="founders"/);
- assert.match(html,/<span data-i18n="primary">Solicitar acceso<\/span>/);assert.ok(js.includes("primary:'Request access'"));
+ assert.match(html,/Qui som i què feim/);assert.match(html,/Quiénes somos y qué hacemos/);
+ assert.equal((html.match(/data-open="subscribe-dialog"/g)||[]).length,2);
+ assert.equal((html.match(/Fer pinya amb CiM Studio/g)||[]).length,2);
+ assert.equal((html.match(/data-open="subscribe-dialog">[^<]*<span[^>]+>Fer pinya amb CiM Studio<\/span><span[^>]+>Forma parte de CiM Studio/g)||[]).length,2);
+ assert.match(html,/data-open="samples-dialog"/);assert.doesNotMatch(html,/data-i18n="founders"/);
 });

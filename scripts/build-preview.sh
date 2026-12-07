@@ -2,7 +2,8 @@
 set -eu
 # Publish only explicitly selected static files. Never copy the checkout wholesale.
 mkdir -p public
-cp index.html styles.css cim-editorial.css script.js integrations.js _headers public/
+cp studio.css studio-language.js index.html styles.css cim-editorial.css script.js integrations.js _headers public/
+cp assets/taller-entre-olivos.jpg public/assets/
 cp assets/favicon.png assets/apple-touch-icon.png public/
 cp "LOGO PNG.png" "public/LOGO PNG.png"
 mkdir -p public/assets/fonts
@@ -27,6 +28,7 @@ cp recomienda/editorial.css recomienda/editorial.js recomienda/caja-regalo.webp 
 mkdir -p public/recomienda/confirmacion
 cp recomienda/confirmacion/index.html public/recomienda/confirmacion/
 cp recomienda/confirmation.js public/recomienda/
+cp cajita/language.js public/cajita/
 cp cajita/index.html cajita/checkout.js cajita/cajita.css cajita/lana-mallorca.webp cajita/serra-tramuntana.webp public/cajita/
 mkdir -p public/cajita/confirmacion
 cp cajita/confirmacion/index.html cajita/confirmacion/status.js public/cajita/confirmacion/

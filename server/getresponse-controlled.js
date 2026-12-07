@@ -32,7 +32,7 @@ export async function recordControlledConsent(env,input,now=new Date(),policy=re
 export async function recordNewsletterConsent(env,input,now,policy,deferWrite=false){
  if(!env.FORMS_DB||!policy?.approved||typeof policy.version!=='string'||!policy.version.trim())throw Error('preparation_disabled');
  const prepared=prepareControlledHtml(input);
- if(!['es','en'].includes(input.language)||typeof policy[input.language]?.consent!=='string'||!policy[input.language].consent.trim()||input.legalVersion!==policy.version)throw Error('invalid_consent_version');
+ if(!['ca','es','en'].includes(input.language)||typeof policy[input.language]?.consent!=='string'||!policy[input.language].consent.trim()||input.legalVersion!==policy.version)throw Error('invalid_consent_version');
  if(typeof input.requestId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(input.requestId))throw Error('invalid_request');
  if(typeof env.AUDIT_HASH_SECRET!=='string'||env.AUDIT_HASH_SECRET.length<32)throw Error('invalid_audit_key');
  let keyBytes;try{keyBytes=Uint8Array.from(atob(env.NEWSLETTER_DATA_KEY),c=>c.charCodeAt(0));}catch{throw Error('invalid_data_key');}
