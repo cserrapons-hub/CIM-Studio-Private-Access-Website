@@ -20,7 +20,7 @@ function publicPolicy(){return {approved:legalReady(),version:legal.version,ca:{
 export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=publicPolicy(),profile=newsletterRelease,now=new Date(),logger=entry=>console.error(JSON.stringify(entry))}={}){
  // This correlation ID is generated here, never copied from visitor input or D1.
  const diagnosticId=crypto.randomUUID();
- let owned=null,stage='configuration',code='configuration_unavailable',providerStatus=null,providerCode=null,preview=null;
+ let owned=null,stage='configuration',code='configuration_unavailable',providerStatus=null,providerCode=null,providerField=null,preview=null;
  const step=(name,errorCode,status=null)=>{stage=name;code=errorCode;providerStatus=status;};
  const report=error=>{
   let safeCode=error instanceof Rejection&&rejectionCodes.has(error.code)?error.code:code;
@@ -100,6 +100,10 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
    if(preview&&status===400){
     const error=await response.json();
     if(Number.isInteger(error.code)&&error.code>=1000&&error.code<=1099)providerCode=error.code;
+    const invalidIds=(Array.isArray(error.context)?error.context:[])
+     .flatMap(item=>typeof item==='string'?[...item.matchAll(/\bID:\s*([a-zA-Z0-9_-]+)\b/g)].map(match=>match[1]):[]);
+    providerField=Object.entries({language:env.GR_LANGUAGE_FIELD_ID,subscriberType:env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,consent:'njH9fM'})
+     .find(([,id])=>invalidIds.includes(id))?.[0]??null;
    }else await response.body?.cancel();
   }catch{}
   step('d1_delivery_result','delivery_result_storage',status);
@@ -117,6 +121,6 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
  }catch(error){
   report(error);
   if(owned&&!(error instanceof Rejection)){try{await env.FORMS_DB.prepare("UPDATE newsletter_html_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();await env.FORMS_DB.prepare("UPDATE newsletter_api_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();}catch{}}
-  return json({error:error instanceof Rejection?error.code:owned?'pending':'unavailable',...(providerCode?{providerCode}:{})},error instanceof Rejection?error.status:owned?409:503);
+  return json({error:error instanceof Rejection?error.code:owned?'pending':'unavailable',...(providerCode?{providerCode,providerField}:{})},error instanceof Rejection?error.status:owned?409:503);
  }
 }
