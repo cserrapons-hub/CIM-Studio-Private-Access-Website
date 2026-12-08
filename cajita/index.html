@@ -43,10 +43,11 @@
 <input id="postal" name="postal" autocomplete="shipping postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required>
 <p class="fine">Envíos disponibles en Baleares y Península.</p>
 </fieldset>
+<label for="quantity">Cantidad</label><input id="quantity" name="quantity" type="number" value="1" min="1" max="9999" step="1" required>
 <label for="count">Cupones de descuento</label>
 <select id="count" name="count"><option value="0">Sin descuentos</option></select>
 <dl aria-live="polite">
-<dt>Cantidad</dt><dd>1 caja regalo</dd>
+<dt>Cantidad</dt><dd id="quantity-summary">1</dd>
 <dt id="pickup-label" hidden>Recogida</dt><dd id="pickup-summary" hidden></dd>
 <dt>Precio de la caja regalo</dt><dd id="product-price"></dd>
 <dt>Descuento en el producto</dt><dd id="discount"></dd>

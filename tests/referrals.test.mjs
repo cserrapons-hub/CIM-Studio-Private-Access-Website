@@ -31,6 +31,8 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  s.forms.sqlite.exec(migration);
  s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0016_cajita_quantity.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0017_direct_welcome.sql','utf8'));
  const rows=table=>s.forms.sqlite.prepare('SELECT * FROM '+table).all();
  const origin=preview?'https://cim-referrals-test.pages.dev':'https://cimstudio.es';
  const shop=preview?origin:'https://checkout.example.test';
@@ -44,7 +46,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   STRIPE_WEBHOOK_SECRET:'whsec_simulated',
  });
  if(preview)Object.assign(env,{REFERRALS_TEST_MODE:'true',CONTROLLED_TEST_ORIGIN:origin,
-  REFERRALS_TEST_EMAILS:[owner,referred,other,third,fourth,'pedidos@cimstudio.es'].join(','),REFERRALS_TURNSTILE_TEST:'true',CAJITA_ORDER_EMAILS_ENABLED:'true'});
+  REFERRALS_TEST_EMAILS:[owner,referred,other,third,fourth,'direct@example.test','pedidos@cimstudio.es'].join(','),REFERRALS_TURNSTILE_TEST:'true',CAJITA_ORDER_EMAILS_ENABLED:'true'});
  const siteverify=referralTurnstileTest(env,origin);
  const token=action=>preview?'XXXX.DUMMY.TOKEN.XXXX':action;
  const post=(base,path,data)=>new Request(base+path,{
@@ -69,7 +71,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
    if(!confirmed.has(email))return Response.json([]);
    const contactId='simulation_'+[...confirmed].indexOf(email);
    const summary={contactId,email,campaign:{campaignId:campaign},createdOn:new Date().toISOString()};
-   contactDetails.set(contactId,{...summary,customFieldValues:[{customFieldId:env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,value:['profesional']}]});
+   contactDetails.set(contactId,{...summary,customFieldValues:[{customFieldId:env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,value:[email==='direct@example.test'?'particular':'profesional']}]});
    return Response.json([summary]);
   }
   if(url.includes('/contacts/'))return Response.json(contactDetails.get(url.split('/').at(-1)));
@@ -114,8 +116,8 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   const orderId=options.body.get('metadata[order_id]');
   const id='cs_test_'+orderId;
   const session={id,livemode:false,url:'https://checkout.stripe.com/c/pay/'+id,metadata:{order_id:orderId}};
-  const total=Number(options.body.get('line_items[0][price_data][unit_amount]'))+
-   Number(options.body.get('line_items[1][price_data][unit_amount]'));
+  const total=[0,1,2].reduce((sum,i)=>sum+
+   Number(options.body.get('line_items['+i+'][price_data][unit_amount]'))*Number(options.body.get('line_items['+i+'][quantity]')),0);
   sessions.set(orderId,{...session,amount_total:total,currency:'eur'});
   return Response.json(session);
  };
@@ -365,6 +367,32 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal(rows('referral_owners').length,ownersBefore);
  assert.equal(rows('referral_coupons').length,couponsBefore);
  assert.deepEqual(await (await dashboard(referredAccess)).json(),before);
+ const direct='direct@example.test';
+ const signupDirect=extra=>handlePublicNewsletter(post(origin,'/api/subscribe',{
+  ...s.data,email:direct,subscriberType:'particular',token:token('subscribe'),requestId:crypto.randomUUID(),...extra
+ }),env,{policy,fetcher});
+ assert.equal((await signupDirect({})).status,202);
+ const directRow=rows('referral_signups').find(row=>row.owner_hash===null);
+ assert.ok(directRow);
+ const personal=()=>rows('referral_coupons').filter(c=>c.source_subject_hash===directRow.subject_hash);
+ await reconcileReferrals(env);assert.equal(personal().length,0);
+ confirmed.add(direct);
+ s.forms.sqlite.exec('UPDATE referral_poll SET next_at=0');
+ await reconcileReferrals(env);
+ await signupDirect({subscriberType:'profesional',referralCode});
+ await reconcileReferrals(env);
+ assert.deepEqual(personal().map(c=>[c.kind,c.value_cents]),[['referred',700]]);
+ assert.ok(mail.some(m=>m.to.includes(direct)&&m.subject.includes('7 €')));
+ for(const quantity of [2,3]){
+  s.forms.sqlite.exec('DELETE FROM form_rate_limits');
+  const id=crypto.randomUUID(),count=quantity===2?0:1;
+  const total=quantity*(price+1540)-count*700;
+  const response=await start(id,count,env,'shipping',{quantity,total});
+  assert.equal(response.status,200);
+  assert.equal(sessions.get(id).amount_total,total);
+  assert.equal(rows('cajita_orders').find(o=>o.id===id).quantity,quantity);
+ }
+
 });
 }
 
@@ -374,6 +402,8 @@ test('Shipping eligibility accepts other Balearic islands and mainland provinces
  s.forms.sqlite.exec(migration);
  s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0016_cajita_quantity.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0017_direct_welcome.sql','utf8'));
  const origin='https://checkout.example.test';
  Object.assign(s.env,{CAJITA_TEST_ENABLED:'true',CAJITA_TEST_ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_simulated',STRIPE_WEBHOOK_SECRET:'whsec_simulated'});
  t.mock.method(globalThis,'fetch',async(_url,{body})=>Response.json({
@@ -395,6 +425,8 @@ test('checkout preserves the December quote when payment settles after midnight 
  s.forms.sqlite.exec(migration);
  s.forms.sqlite.exec(readFileSync('migrations/0013_cajita_commercial_amounts.sql','utf8'));
  s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0016_cajita_quantity.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0017_direct_welcome.sql','utf8'));
  const origin='https://checkout.example.test',endpoint=origin+'/api/cajita/checkout';
  Object.assign(s.env,{CAJITA_TEST_ENABLED:'true',CAJITA_TEST_ORIGIN:origin,STRIPE_SECRET_KEY:'sk_test_simulated',STRIPE_WEBHOOK_SECRET:'whsec_simulated'});
  let at=Date.parse('2026-12-31T22:59:59Z');

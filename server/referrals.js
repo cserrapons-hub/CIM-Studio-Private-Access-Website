@@ -85,7 +85,7 @@ async function verifiedSubscriber(env,item){
   (contact.status===undefined||contact.status==='active')&&
   Date.parse(contact.createdOn)>=Math.floor(Date.parse(item.accepted_at)/1000)*1000-60000&&
   Array.isArray(contact.customFieldValues)&&contact.customFieldValues.some(field=>
-   field.customFieldId===env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID&&Array.isArray(field.value)&&field.value.includes('profesional'));
+   field.customFieldId===env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID&&Array.isArray(field.value)&&(field.value.includes('profesional')||(!item.owner_hash&&field.value.includes('particular'))));
 }
 
 export async function reconcileReferrals(env){
@@ -111,7 +111,7 @@ export async function reconcileReferrals(env){
   const at=now();
   await db.batch([
    db.prepare("UPDATE referral_signups SET status='confirmed',confirmed_at=? WHERE subject_hash=? AND status='pending'").bind(at,item.subject_hash),
-   ...[[item.owner_hash,'referrer'],[item.subject_hash,'referred']].map(([owner,kind])=>
+   ...[[item.owner_hash,'referrer'],[item.subject_hash,'referred']].filter(([owner])=>owner).map(([owner,kind])=>
     db.prepare('INSERT OR IGNORE INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents) '+
      "SELECT ?,?,?,?,?,? WHERE ?='referred' OR (SELECT COUNT(*) FROM referral_coupons WHERE owner_hash=? AND kind='referrer')<?")
      .bind(random(16),owner,item.subject_hash,kind,at,COUPON_CENTS,kind,owner,MAX_COUPONS)),
@@ -121,7 +121,7 @@ export async function reconcileReferrals(env){
  await db.batch(['referrer','referred'].map(kind=>db.prepare(
   `WITH missing AS (
     SELECT s.*, ROW_NUMBER() OVER (PARTITION BY s.owner_hash ORDER BY s.confirmed_at,s.subject_hash) AS position
-    FROM referral_signups s WHERE s.status='confirmed'
+    FROM referral_signups s WHERE s.status='confirmed' AND (s.owner_hash IS NOT NULL OR '${kind}'='referred')
     AND NOT EXISTS(SELECT 1 FROM referral_coupons c WHERE c.source_subject_hash=s.subject_hash AND c.kind=?)
    )
    INSERT OR IGNORE INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents)
@@ -133,7 +133,7 @@ export async function reconcileReferrals(env){
  const outstanding=(await db.prepare(
   'SELECT c.coupon_id,c.owner_hash,c.kind,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
   'FROM referral_coupons c JOIN referral_signups s ON s.subject_hash=c.source_subject_hash '+
-  'JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
+  'LEFT JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
   'LEFT JOIN referral_coupon_notice_members n USING(coupon_id) '+
   'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) ORDER BY c.created_at,c.coupon_id LIMIT 10'
  ).all()).results;
@@ -208,6 +208,15 @@ export async function handleReferralDashboard(request,env){
    ' ORDER BY c.value_cents DESC,c.coupon_id').bind(owner).all();
   return json({ok:true,url:origin+'/recomienda/?r='+row.code,...counts,...coupons,couponValues:results.map(c=>c.value_cents)});
  }catch(e){return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503);}
+}
+export async function recordDirectSignup(env,address,requestId){
+ if(!enabled(env))return;
+ const normalized=email(address),preview=referralTest(env);
+ if(preview&&!preview.emails.has(normalized))return;
+ const subject=await digest(env,'owner',normalized);
+ const cipher=await encrypt(env,normalized,subject);
+ await database(env).prepare("INSERT INTO referral_signups(subject_hash,email_cipher,request_id,status,created_at) VALUES(?,?,?,'pending',?) ON CONFLICT(subject_hash) DO NOTHING")
+  .bind(subject,cipher,requestId,now()).run();
 }
 export async function recordReferralSignup(env,{email:address,referralCode,referrerEmail,requestId}){
  const viaLink=referralCode!==undefined;

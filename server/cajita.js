@@ -45,13 +45,13 @@ export async function handleCajita(request,env){
   if(!mode)throw new Rejection('unavailable',503);
   const live=Number(mode==='live');
   if(request.headers.get('Origin')!==origin||request.headers.get('Sec-Fetch-Site')==='cross-site')throw new Rejection('origin',403);
-  const {id,count,delivery,access,shipTo,total,pickupWindow}=await readJson(request);
-  if(typeof id!=='string'||!UUID.test(id)||!Number.isInteger(count)||count<0||count>MAX_COUPONS||
+  const {id,count,quantity=1,delivery,access,shipTo,total,pickupWindow}=await readJson(request);
+  if(typeof id!=='string'||!UUID.test(id)||!Number.isInteger(count)||count<0||!Number.isInteger(quantity)||quantity<1||quantity>9999||count>MAX_COUPONS*quantity||
    !['pickup','shipping'].includes(delivery)||!Number.isInteger(total))
    throw new Rejection('invalid');
   const destination=delivery==='shipping'?shippingDetails(shipTo):null;
-  const shipping=destination?SHIPPING_CENTS:0;
-  const subtotal=total-shipping,discount=price-subtotal;
+  const shipping=destination?SHIPPING_CENTS*quantity:0;
+  const subtotal=total-shipping,discount=price*quantity-subtotal;
   if(subtotal<=0)throw new Rejection('price_changed',409);
   const db=env.FORMS_DB;
   const existing=await db.prepare('SELECT pickup_window FROM cajita_orders WHERE id=?').bind(id).first();
@@ -65,9 +65,9 @@ export async function handleCajita(request,env){
    ' ORDER BY c.value_cents DESC,c.coupon_id LIMIT ?';
   const matches='(SELECT COUNT(*)=? AND COALESCE(SUM(value_cents),0)=? FROM ('+selected+'))';
   await db.batch([
-   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,discount_cents,pickup_window) '+
-    'SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+matches)
-    .bind(id,owner,count,subtotal,shipping,live,origin,at,discount,pickup,count,discount,owner,count),
+   db.prepare('INSERT OR IGNORE INTO cajita_orders(id,owner_hash,coupon_count,subtotal,shipping,live,origin,created_at,discount_cents,pickup_window,quantity) '+
+    'SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE '+matches)
+    .bind(id,owner,count,subtotal,shipping,live,origin,at,discount,pickup,quantity,count,discount,owner,count),
    ...(destination?[db.prepare('INSERT OR IGNORE INTO cajita_shipping_destinations(order_id,address_hash) '+
     "SELECT id,? FROM cajita_orders WHERE id=? AND owner_hash IS ? AND coupon_count=? AND subtotal=? AND shipping=? AND origin=? AND live=? AND state='open' AND stripe_session IS NULL")
     .bind(destinationHash,id,owner,count,subtotal,shipping,origin,live)]:[]),
@@ -78,7 +78,7 @@ export async function handleCajita(request,env){
   ]);
   const order=await db.prepare('SELECT o.*,d.address_hash FROM cajita_orders o LEFT JOIN cajita_shipping_destinations d ON d.order_id=o.id WHERE o.id=?').bind(id).first();
   if(!order)throw new Rejection('price_changed',409);
-  if(order.owner_hash!==owner||order.coupon_count!==count||order.subtotal!==subtotal||order.shipping!==shipping||
+  if(order.quantity!==quantity||order.owner_hash!==owner||order.coupon_count!==count||order.subtotal!==subtotal||order.shipping!==shipping||
    order.address_hash!==destinationHash||order.origin!==origin||order.live!==live||order.state!=='open')
    throw new Rejection('conflict',409);
   if(Date.now()-order.created_at>=23*3600000)throw new Rejection('conflict',409);
@@ -86,9 +86,9 @@ export async function handleCajita(request,env){
    mode:'payment',locale:'es',billing_address_collection:'required',
    'phone_number_collection[enabled]':destination?'true':'false','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
    'line_items[0][price_data][currency]':'eur',
-   'line_items[0][price_data][unit_amount]':String(order.subtotal),
+   'line_items[0][price_data][unit_amount]':String(Math.floor(order.subtotal/quantity)),
    'line_items[0][price_data][product_data][name]':'Caja regalo CIM Studio · dos tazas artesanales',
-   'line_items[0][quantity]':'1','metadata[order_id]':id, 'metadata[delivery]':delivery,
+   'line_items[0][quantity]':String(quantity-order.subtotal%quantity),'metadata[order_id]':id, 'metadata[delivery]':delivery,
    'payment_intent_data[metadata][order_id]':id,'payment_intent_data[metadata][delivery]':delivery,
    'payment_intent_data[metadata][coupon_count]':String(count),
    success_url:origin+'/cajita/confirmacion/',cancel_url:origin+'/cajita/?resultado=cancelado',
@@ -97,12 +97,21 @@ export async function handleCajita(request,env){
   if(productionSyncEnabled(env,origin))params.set('tax_id_collection[enabled]','true');
   if(destination){
    params.set('line_items[1][price_data][product_data][name]','Envío a Baleares o Península');
-   params.set('line_items[1][price_data][unit_amount]',String(shipping));
+   params.set('line_items[1][price_data][unit_amount]',String(SHIPPING_CENTS));
    params.set('line_items[1][price_data][currency]','eur');
-   params.set('line_items[1][quantity]','1');
+   params.set('line_items[1][quantity]',String(quantity));
    const prefix='payment_intent_data[shipping]';
    params.set(prefix+'[name]',destination.name);
    for(const [field,value] of Object.entries(destination.address))params.set(prefix+'[address]['+field+']',value);
+  }
+  // Split uneven order-level discounts across two unit prices, preserving every cent.
+  const remainder=order.subtotal%quantity;
+  if(remainder){
+   const line='line_items['+(destination?2:1)+']';
+   params.set(line+'[quantity]',String(remainder));
+   params.set(line+'[price_data][currency]','eur');
+   params.set(line+'[price_data][unit_amount]',String(Math.floor(order.subtotal/quantity)+1));
+   params.set(line+'[price_data][product_data][name]',params.get('line_items[0][price_data][product_data][name]'));
   }
   // Keep the Stripe session already associated with this order, including its original item name.
   const stripeEndpoint='https://api.stripe.com/v1/checkout/sessions';

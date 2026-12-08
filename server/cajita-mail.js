@@ -27,7 +27,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
   buyer.phone?.trim()&&`Teléfono: ${buyer.phone.trim()}`,
   buyer.tax_ids?.[0]?.value&&`NIF: ${buyer.tax_ids[0].value}`,
   billing&&billing!==deliveryAddress&&`Dirección de facturación: ${billing}`,
-  `Producto: 1 × Caja regalo CIM Studio · dos tazas — ${money(order.subtotal+discount)}`,
+  `Producto: ${order.quantity??1} × Caja regalo CIM Studio · dos tazas — ${money(order.subtotal+discount)}`,
   `Descuento (${order.coupon_count} ${order.coupon_count===1?'cupón':'cupones'}): ${money(discount)}`,
   `Transporte: ${money(order.shipping)}`,
   `Total pagado (IVA incluido): ${money(total)}`,

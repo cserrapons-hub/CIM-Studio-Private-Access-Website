@@ -73,7 +73,7 @@ function purchasePayload(order,row,{session,payment,total}){
  const base=Math.floor((total*100+60)/121);
  return {
   reference:order.id,stripe_session:session.id,stripe_payment:payment.id,
-  paid_at:new Date(row.paid_at*1000).toISOString(),live:false,currency:'eur',sku:'cajita-two-mugs',quantity:1,
+  paid_at:new Date(row.paid_at*1000).toISOString(),live:false,currency:'eur',sku:'cajita-two-mugs',quantity:order.quantity??1,
   delivery:order.shipping?'shipping':'pickup',
   ...(order.pickup_window?{pickup_window:order.pickup_window}:{}),
   customer:{name:buyer.name,email:buyer.email,phone:buyer.phone||'',tax_id:buyer.tax_ids?.[0]?.value||'',billing:cleanAddress(buyer.address),
