@@ -105,7 +105,7 @@ async function setup(){
   sessionStorage.setItem('cajita-attempt',JSON.stringify({selection,id,quote}));
   try{
    const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id,...selections,total:quote.total,pickupWindow:quote.pickupWindow,shipTo,access})});
+    body:JSON.stringify({id,...selections,language:document.documentElement.lang,total:quote.total,pickupWindow:quote.pickupWindow,shipTo,access})});
    const reply=await result.json();
    if(result.status===409)sessionStorage.removeItem('cajita-attempt');
    if(reply.error==='shipping_zone'){status.textContent='El envío está disponible para códigos postales de Baleares y Península.';return;}
