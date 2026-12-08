@@ -210,7 +210,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.deepEqual(links.map(link=>link.href),expectedLinks);
   const next=recipient===referred
    ?'¿Quieres conseguir más descuentos?\n\nObtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.\n\nObtener mi enlace personal: '+expectedLinks[2]
-   :'Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.';
+   :'Puedes conseguir hasta dos cupones de 7 € recomendando CIM Studio a otros profesionales.';
   assert.equal(message.text,'Ya tienes 7 € de descuento acumulados en esta dirección de correo electrónico.\n\nAhora puedes:\n\n- Consultar mis descuentos: '+
    panelUrl.href+'\n- Comprar la caja regalo: '+shopUrl.href+'\n\n'+next+'\n\nGracias por formar parte,\n\nUn abrazo,\n\nMagda y Cati');
   const balance=await (await dashboard(credential)).json();
@@ -296,7 +296,8 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await (await dashboard(couponLinks.get(owner))).json()).usedCoupons,2);
  assert.equal((await (await dashboard(couponLinks.get(referred))).json()).availableCoupons,1);
 
- // The third award still counts, even when previous rewards have been redeemed.
+ // Redeemed rewards still count toward the lifetime limit. Referred subscribers
+ // continue to receive their personal coupon after their referrer reaches it.
  const referrerHash=rows('referral_owners').find(row=>row.code===referralCode).owner_hash;
  for(const address of [third,fourth]){
   const signup=post(origin,'/api/subscribe',{
@@ -309,8 +310,10 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   await reconcileReferrals(env);
  }
  const earned=rows('referral_coupons').filter(c=>c.kind==='referrer'&&c.owner_hash===referrerHash);
- assert.equal(earned.length,3);
- assert.deepEqual(earned.map(c=>c.value_cents),[700,700,700]);
+ assert.equal(earned.length,2);
+ assert.deepEqual(earned.map(c=>c.value_cents),[700,700]);
+ await reconcileReferrals(env);
+ assert.equal(rows('referral_coupons').filter(c=>c.kind==='referrer'&&c.owner_hash===referrerHash).length,2);
  assert.equal(rows('referral_coupons').filter(c=>c.kind==='referred').length,4);
  // The old coupon examples below use a separate redemption state.
  s.forms.sqlite.prepare("UPDATE referral_coupons SET redeemed_at=? WHERE owner_hash=? AND kind='referrer' AND redeemed_at IS NULL")

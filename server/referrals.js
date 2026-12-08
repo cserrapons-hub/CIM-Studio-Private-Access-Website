@@ -2,7 +2,7 @@ import {json,readJson,hash,Rejection} from './forms.js';
 import {readGetResponse,verifyNewsletter} from './getresponse-newsletter.js';
 import {ORIGIN,CAMPAIGN,referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
-import {COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
+import {COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_REFERRAL_REWARDS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 import {referralWelcome} from './referral-welcome.js';
 export {ORIGIN} from './referral-environment.js';
@@ -117,7 +117,7 @@ export async function reconcileReferrals(env){
    ...[[item.owner_hash,'referrer'],[item.subject_hash,'referred']].filter(([owner])=>owner).map(([owner,kind])=>
     db.prepare('INSERT OR IGNORE INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents) '+
      "SELECT ?,?,?,?,?,? WHERE ?='referred' OR (SELECT COUNT(*) FROM referral_coupons WHERE owner_hash=? AND kind='referrer')<?")
-     .bind(random(16),owner,item.subject_hash,kind,at,COUPON_CENTS,kind,owner,MAX_COUPONS)),
+     .bind(random(16),owner,item.subject_hash,kind,at,COUPON_CENTS,kind,owner,MAX_REFERRAL_REWARDS)),
   ]);
  }
  // Recover any pre-existing confirmed referrals whose coupon inserts were interrupted.
@@ -132,7 +132,7 @@ export async function reconcileReferrals(env){
     COALESCE((SELECT value_cents FROM referral_coupons WHERE source_subject_hash=s.subject_hash LIMIT 1), ?)
    FROM missing s WHERE ?='referred' OR s.position+(SELECT COUNT(*) FROM referral_coupons
       WHERE owner_hash=s.owner_hash AND kind='referrer')<=? ORDER BY s.confirmed_at,s.subject_hash LIMIT 20`
- ).bind(kind,kind,COUPON_CENTS,kind,MAX_COUPONS)));
+ ).bind(kind,kind,COUPON_CENTS,kind,MAX_REFERRAL_REWARDS)));
  const outstanding=(await db.prepare(
   'SELECT c.coupon_id,c.owner_hash,c.kind,consent.language,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher,'+
   "(c.kind='referred' AND c.value_cents=? AND s.created_at>=? AND n.notice_id IS NULL) AS welcome "+
@@ -178,9 +178,9 @@ export async function reconcileReferrals(env){
    const panel=origin+'/recomienda/#acceso='+token,shop=origin+'/cajita/#acceso='+token;
    const invite=origin+'/recomienda/#mi-enlace';
    const copy={
-    es:{intro:`Ya tienes ${balance} € de descuento acumulados en esta dirección de correo electrónico.`,reminder:'Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.',question:'¿Quieres conseguir más descuentos?',invitation:'Obtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.',link:'Obtener mi enlace personal',subject:`Ya tienes ${balance} € de descuento en `,actions:'Ahora puedes:',panel:'Consultar mis descuentos',buy:'Comprar la caja regalo',thanks:'Gracias por formar parte,',closing:'Un abrazo,',names:'Magda y Cati'},
-    ca:{intro:`Ja tens ${balance} € de descompte acumulats en aquesta adreça electrònica.`,reminder:'Pots continuar acumulant descomptes si recomanes CIM Studio a altres professionals.',question:'Vols aconseguir més descomptes?',invitation:'Aconsegueix el teu enllaç personal i recomana CIM Studio a altres professionals del sector.',link:'Obtenir el meu enllaç personal',subject:`Ja tens ${balance} € de descompte a `,actions:'Ara pots:',panel:'Consultar els meus descomptes',buy:'Comprar la capsa regal',thanks:'Gràcies per formar-ne part,',closing:'Una abraçada,',names:'Magda i Cati'},
-    en:{intro:`You have €${balance} in discounts linked to this email address.`,reminder:'You can earn more discounts by recommending CIM Studio to other professionals.',question:'Would you like to earn more discounts?',invitation:'Get your personal link and share CIM Studio with other professionals.',link:'Get my personal link',subject:`You have €${balance} off at `,actions:'You can now:',panel:'View my discounts',buy:'Buy the gift box',thanks:'Thank you for being part of our community.',closing:'Warm wishes,',names:'Magda and Cati'}
+    es:{intro:`Ya tienes ${balance} € de descuento acumulados en esta dirección de correo electrónico.`,reminder:'Puedes conseguir hasta dos cupones de 7 € recomendando CIM Studio a otros profesionales.',question:'¿Quieres conseguir más descuentos?',invitation:'Obtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.',link:'Obtener mi enlace personal',subject:`Ya tienes ${balance} € de descuento en `,actions:'Ahora puedes:',panel:'Consultar mis descuentos',buy:'Comprar la caja regalo',thanks:'Gracias por formar parte,',closing:'Un abrazo,',names:'Magda y Cati'},
+    ca:{intro:`Ja tens ${balance} € de descompte acumulats en aquesta adreça electrònica.`,reminder:'Pots aconseguir fins a dos cupons de 7 € si recomanes CIM Studio a altres professionals.',question:'Vols aconseguir més descomptes?',invitation:'Aconsegueix el teu enllaç personal i recomana CIM Studio a altres professionals del sector.',link:'Obtenir el meu enllaç personal',subject:`Ja tens ${balance} € de descompte a `,actions:'Ara pots:',panel:'Consultar els meus descomptes',buy:'Comprar la capsa regal',thanks:'Gràcies per formar-ne part,',closing:'Una abraçada,',names:'Magda i Cati'},
+    en:{intro:`You have €${balance} in discounts linked to this email address.`,reminder:'You can earn up to two €7 vouchers by recommending CIM Studio to other professionals.',question:'Would you like to earn more discounts?',invitation:'Get your personal link and share CIM Studio with other professionals.',link:'Get my personal link',subject:`You have €${balance} off at `,actions:'You can now:',panel:'View my discounts',buy:'Buy the gift box',thanks:'Thank you for being part of our community.',closing:'Warm wishes,',names:'Magda and Cati'}
    }[coupon.language||'es'];
    const nextText=coupon.kind==='referred'?`${copy.question}\n\n${copy.invitation}\n\n${copy.link}: ${invite}`:copy.reminder;
    const nextHtml=coupon.kind==='referred'?`<p>${copy.question}</p><p>${copy.invitation}</p><p><a href="${invite}">${copy.link}</a></p>`:`<p>${copy.reminder}</p>`;

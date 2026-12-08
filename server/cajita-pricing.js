@@ -1,5 +1,6 @@
 export const COUPON_CENTS=700;
 export const MAX_COUPONS=3;
+export const MAX_REFERRAL_REWARDS=MAX_COUPONS-1;
 export const SHIPPING_CENTS=1540;
 
 const launchEndsOn='2026-12-31';
