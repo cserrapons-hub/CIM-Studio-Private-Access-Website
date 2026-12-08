@@ -69,8 +69,17 @@ async function setup(){
   for(let n=1;n<=limit;n++){savings+=couponValues[n-1];select.add(new Option(n+' · −'+money(savings),n));}
   select.value=String(Math.min(previous,limit));
  }
- form.elements.quantity.addEventListener('change',couponOptions);
- form.addEventListener('change',refresh);
+ const updateSelection=event=>{
+  if(!['quantity','count','delivery'].includes(event.target.name))return;
+  if(!form.elements.quantity.validity.valid){
+   for(const id of ['quantity-summary','subtotal','discount','shipping-price','total'])document.getElementById(id).textContent='—';
+   return;
+  }
+  if(event.target.name==='quantity')couponOptions();
+  refresh();
+ };
+ form.addEventListener('input',updateSelection);
+ form.addEventListener('change',updateSelection);
  const outcome=new URLSearchParams(location.search).get('resultado');
  if(outcome==='recibido'){
   location.replace('/cajita/confirmacion/');
