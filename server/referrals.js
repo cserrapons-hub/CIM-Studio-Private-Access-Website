@@ -4,6 +4,7 @@ import {ORIGIN,CAMPAIGN,referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
 import {COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
+import {referralWelcome} from './referral-welcome.js';
 export {ORIGIN} from './referral-environment.js';
 const validEmail=e=>typeof e==='string'&&e.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e.trim());
 const email=e=>e.trim().toLowerCase();
@@ -93,6 +94,8 @@ export async function reconcileReferrals(env){
  const preview=referralTest(env),origin=preview?.origin??ORIGIN;
  await verifyNewsletter(env.GETRESPONSE_API_KEY,env.GETRESPONSE_CAMPAIGN_ID,fetch,preview?.campaignName);
  const db=database(env),timestamp=Date.now();
+ const welcomeStart=preview&&Number.isFinite(Date.parse(env.REFERRAL_WELCOME_START))
+  ?new Date(env.REFERRAL_WELCOME_START).toISOString():null;
  const pending=(await db.prepare(
   "SELECT s.*,r.accepted_at FROM referral_signups s JOIN newsletter_http_receipts r USING(request_id) "+
   "LEFT JOIN referral_poll p USING(subject_hash) WHERE s.status='pending' AND COALESCE(p.next_at,0)<=? ORDER BY COALESCE(p.next_at,0),s.created_at LIMIT 10"
@@ -131,13 +134,14 @@ export async function reconcileReferrals(env){
       WHERE owner_hash=s.owner_hash AND kind='referrer')<=? ORDER BY s.confirmed_at,s.subject_hash LIMIT 20`
  ).bind(kind,kind,COUPON_CENTS,kind,MAX_COUPONS)));
  const outstanding=(await db.prepare(
-  'SELECT c.coupon_id,c.owner_hash,c.kind,consent.language,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
+  'SELECT c.coupon_id,c.owner_hash,c.kind,consent.language,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher,'+
+  "(c.kind='referred' AND c.value_cents=? AND s.created_at>=? AND n.notice_id IS NULL) AS welcome "+
   'FROM referral_coupons c JOIN referral_signups s ON s.subject_hash=c.source_subject_hash '+
   'LEFT JOIN referral_signups recipient ON recipient.subject_hash=c.owner_hash LEFT JOIN newsletter_consent_requests consent ON consent.request_id=recipient.request_id '+
   'LEFT JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
   'LEFT JOIN referral_coupon_notice_members n USING(coupon_id) '+
   'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) ORDER BY c.created_at,c.coupon_id LIMIT 10'
- ).all()).results;
+ ).bind(COUPON_CENTS,welcomeStart).all()).results;
  for(const coupon of outstanding){
   try{
    const to=await decrypt(env,coupon.email_cipher,coupon.owner_hash);
@@ -147,12 +151,14 @@ export async function reconcileReferrals(env){
    const token=(await digest(env,'coupon-mail-access',coupon.coupon_id+':'+coupon.owner_hash)).slice(0,48);
    const tokenHash=await digest(env,'token',token),createdAt=now();
    await db.batch([
-    db.prepare(`INSERT OR IGNORE INTO referral_coupon_notice_members(coupon_id,notice_id)
+    ...(!coupon.welcome?[db.prepare(`INSERT OR IGNORE INTO referral_coupon_notice_members(coupon_id,notice_id)
      SELECT c.coupon_id,? FROM referral_coupons c WHERE c.owner_hash=?
+     AND NOT EXISTS(SELECT 1 FROM referral_signups origin WHERE origin.subject_hash=c.source_subject_hash
+      AND origin.created_at>=? AND c.kind='referred' AND c.value_cents=?)
      AND NOT EXISTS(SELECT 1 FROM referral_coupon_delivery d WHERE d.coupon_id IN (c.coupon_id,?))
      AND NOT EXISTS(SELECT 1 FROM referral_coupon_notice_members n WHERE n.coupon_id IN (c.coupon_id,?))
      AND NOT EXISTS(SELECT 1 FROM referral_coupon_state s WHERE s.coupon_id IN (c.coupon_id,?) AND s.notice_balance IS NOT NULL)`)
-     .bind(coupon.coupon_id,coupon.owner_hash,coupon.coupon_id,coupon.coupon_id,coupon.coupon_id),
+     .bind(coupon.coupon_id,coupon.owner_hash,welcomeStart,COUPON_CENTS,coupon.coupon_id,coupon.coupon_id,coupon.coupon_id)]:[]),
     db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)')
      .bind(coupon.owner_hash,random(12),coupon.email_cipher,createdAt),
     db.prepare('INSERT INTO referral_access(token_hash,owner_hash,expires_at,created_at) VALUES(?,?,?,?) '+
@@ -178,12 +184,15 @@ export async function reconcileReferrals(env){
    }[coupon.language||'es'];
    const nextText=coupon.kind==='referred'?`${copy.question}\n\n${copy.invitation}\n\n${copy.link}: ${invite}`:copy.reminder;
    const nextHtml=coupon.kind==='referred'?`<p>${copy.question}</p><p>${copy.invitation}</p><p><a href="${invite}">${copy.link}</a></p>`:`<p>${copy.reminder}</p>`;
+   const message=coupon.welcome?referralWelcome(coupon.language,origin,token):{
+    subject:copy.subject+(snapshot.notice_cents===null?'CIM Studio':'CIM STUDIO'),
+    text:`${copy.intro}\n\n${copy.actions}\n\n- ${copy.panel}: ${panel}\n- ${copy.buy}: ${shop}\n\n${nextText}\n\n${copy.thanks}\n\n${copy.closing}\n\n${copy.names}`,
+    html:`<p>${copy.intro}</p><p>${copy.actions}</p><ul><li><a href="${panel}">${copy.panel}</a></li><li><a href="${shop}">${copy.buy}</a></li></ul>${nextHtml}<p>${copy.thanks}</p><p>${copy.closing}</p><p>${copy.names}</p>`,
+   };
    const response=await fetch('https://api.resend.com/emails',{
     method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'referral-coupon/'+coupon.coupon_id},
-    body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:copy.subject+(snapshot.notice_cents===null?'CIM Studio':'CIM STUDIO'),
-     text:`${copy.intro}\n\n${copy.actions}\n\n- ${copy.panel}: ${panel}\n- ${copy.buy}: ${shop}\n\n${nextText}\n\n${copy.thanks}\n\n${copy.closing}\n\n${copy.names}`,
-     html:`<p>${copy.intro}</p><p>${copy.actions}</p><ul><li><a href="${panel}">${copy.panel}</a></li><li><a href="${shop}">${copy.buy}</a></li></ul>${nextHtml}<p>${copy.thanks}</p><p>${copy.closing}</p><p>${copy.names}</p>`}),
+    body:JSON.stringify({from:env.MAIL_FROM,to:[to],...message}),
    });
    await response.body?.cancel();
    if(response.ok)await db.prepare(`INSERT OR IGNORE INTO referral_coupon_delivery(coupon_id,delivered_at)

@@ -102,3 +102,6 @@ document.querySelectorAll('.primary').forEach(button=>{
  button.addEventListener('blur',clear);
 });
 document.getElementById('year').textContent=new Date().getFullYear();setLanguage(document.documentElement.lang);
+if(new URLSearchParams(location.search).get('mostres')==='1'){
+ document.querySelector('[data-open="samples-dialog"]').click();
+}

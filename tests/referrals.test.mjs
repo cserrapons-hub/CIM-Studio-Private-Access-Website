@@ -368,6 +368,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal(rows('referral_coupons').length,couponsBefore);
  assert.deepEqual(await (await dashboard(referredAccess)).json(),before);
  const direct='direct@example.test';
+ if(preview)env.REFERRAL_WELCOME_START=new Date().toISOString();
  const signupDirect=extra=>handlePublicNewsletter(post(origin,'/api/subscribe',{
   ...s.data,email:direct,subscriberType:'particular',token:token('subscribe'),requestId:crypto.randomUUID(),...extra
  }),env,{policy,fetcher});
@@ -382,7 +383,15 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  await signupDirect({subscriberType:'profesional',referralCode});
  await reconcileReferrals(env);
  assert.deepEqual(personal().map(c=>[c.kind,c.value_cents]),[['referred',700]]);
- assert.ok(mail.some(m=>m.to.includes(direct)&&m.subject.includes('7 €')));
+ const directMessages=mail.filter(m=>m.to.includes(direct));
+ assert.equal(directMessages.length,1);
+ if(preview){
+  assert.equal(directMessages[0].subject,'Ya formas parte de CiM Studio');
+  assert.match(directMessages[0].text,/\/cajita\/\?lang=es#acceso=[a-f0-9]{48}/);
+  assert.match(directMessages[0].html,/\/\?mostres=1&amp;lang=es/);
+ }else{
+  assert.match(directMessages[0].subject,/7 €/);
+ }
  for(const quantity of [2,3]){
   s.forms.sqlite.exec('DELETE FROM form_rate_limits');
   const id=crypto.randomUUID(),count=quantity===2?0:1;
