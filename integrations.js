@@ -132,7 +132,7 @@
   try{
    const response=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,token,requestId:entry.id}),signal:AbortSignal.timeout(45000)});
    const result=await response.json();
-   if(!response.ok||result.ok!==true){if(kind==='subscribe'&&response.status===409&&result.error==='pending'){status(form,'pending',true);showNewsletterResponse(form,'generic');return;}const key=Object.hasOwn(messages[language],result.error)?result.error:'unavailable';status(form,key,true);return;}
+   if(!response.ok||result.ok!==true){if(kind==='subscribe'&&Number.isInteger(result.providerCode))console.warn('GetResponse Sandbox:',result.providerCode);if(kind==='subscribe'&&response.status===409&&result.error==='pending'){status(form,'pending',true);showNewsletterResponse(form,'generic');return;}const key=Object.hasOwn(messages[language],result.error)?result.error:'unavailable';status(form,key,true);return;}
    if(kind==='samples'){
     if(result.recorded!==true){status(form,'unavailable',true);return;}
     const previousStatus=form.querySelector('.status');previousStatus.textContent='';delete previousStatus.dataset.message;delete previousStatus.dataset.error;

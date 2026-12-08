@@ -20,7 +20,7 @@ function publicPolicy(){return {approved:legalReady(),version:legal.version,ca:{
 export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=publicPolicy(),profile=newsletterRelease,now=new Date(),logger=entry=>console.error(JSON.stringify(entry))}={}){
  // This correlation ID is generated here, never copied from visitor input or D1.
  const diagnosticId=crypto.randomUUID();
- let owned=null,stage='configuration',code='configuration_unavailable',providerStatus=null;
+ let owned=null,stage='configuration',code='configuration_unavailable',providerStatus=null,providerCode=null,preview=null;
  const step=(name,errorCode,status=null)=>{stage=name;code=errorCode;providerStatus=status;};
  const report=error=>{
   let safeCode=error instanceof Rejection&&rejectionCodes.has(error.code)?error.code:code;
@@ -36,7 +36,8 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   const url=new URL(request.url);
   if(url.origin!==env.NEWSLETTER_ORIGIN||request.headers.get('Origin')!==url.origin||request.headers.get('Sec-Fetch-Site')==='cross-site')throw new Rejection('origin',403);
   const raw=await readJson(request),data=validate(raw,'subscribe');data.subscriberType=subscriberType(raw.subscriberType);if(raw.legalVersion!==policy.version)throw new Rejection('consent');
-  const preview=referralTest(env),campaign=env.GETRESPONSE_CAMPAIGN_ID;
+  preview=referralTest(env);
+  const campaign=env.GETRESPONSE_CAMPAIGN_ID;
   if(preview&&!preview.emails.has(data.email))throw new Rejection('invalid',403);
   step('d1_rate_limits','rate_limit_storage');
   const db=env.FORMS_DB,ip=request.headers.get('CF-Connecting-IP');code='client_ip_missing';if(!ip)throw new Rejection('unavailable',503);
@@ -95,7 +96,12 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   const response=await fetcher(prepared.url,{...prepared.options,signal:AbortSignal.timeout(12000)});
   code='provider_response';providerStatus=response.status;
   const accepted=acceptedNewsletterResponse(response,profile),status=response.status;
-  try{await response.body?.cancel();}catch{}
+  try{
+   if(preview&&status===400){
+    const error=await response.json();
+    if(Number.isInteger(error.code)&&error.code>=1000&&error.code<=1099)providerCode=error.code;
+   }else await response.body?.cancel();
+  }catch{}
   step('d1_delivery_result','delivery_result_storage',status);
   await db.prepare('UPDATE newsletter_html_deliveries SET state=?,provider_http_status=?,updated_at=? WHERE request_id=?').bind([400,401,403,404,405,413,415,422,429].includes(status)?'rejected':status>=500?'unknown':'unverified',status,new Date().toISOString(),owned).run();
   await db.prepare('UPDATE newsletter_api_deliveries SET state=?,provider_http_status=?,updated_at=? WHERE request_id=?').bind([400,401,403,404,405,413,415,422,429].includes(status)?'rejected':accepted?'accepted':'unknown',status,new Date().toISOString(),owned).run();
@@ -111,6 +117,6 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
  }catch(error){
   report(error);
   if(owned&&!(error instanceof Rejection)){try{await env.FORMS_DB.prepare("UPDATE newsletter_html_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();await env.FORMS_DB.prepare("UPDATE newsletter_api_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();}catch{}}
-  return json({error:error instanceof Rejection?error.code:owned?'pending':'unavailable'},error instanceof Rejection?error.status:owned?409:503);
+  return json({error:error instanceof Rejection?error.code:owned?'pending':'unavailable',...(providerCode?{providerCode}:{})},error instanceof Rejection?error.status:owned?409:503);
  }
 }
