@@ -21,6 +21,21 @@ La tarifa se define en `server/cajita-pricing.js`. Recomienda y Cajita leen la o
 
 ## Cloudflare y proveedores
 
+La bienvenida trilingüe de la PR #32 se habilita exclusivamente en el Sandbox
+aislado mediante `REFERRAL_WELCOME_START`, con fecha ISO UTC fijada antes de
+crear las altas de prueba. Mantén ese valor estable mientras haya entregas
+pendientes. La fecha excluye altas anteriores y el mismo registro de entrega
+protege el cupón personal contra reintentos. Los correos de recompensa al
+recomendador siguen su recorrido habitual.
+
+El flujo activo de GetResponse en producción es «CIM Studio | Bienvenida nuevos
+suscriptores», asociado a `cim_studio_newsletter`. Antes de una futura
+publicación, coordina el corte de ese flujo con la activación del envío de
+Resend y verifica la cola de confirmaciones pendientes. Conserva el flujo y
+la plantilla para poder recuperarlos. La lista y el doble opt-in no forman
+parte del corte. La baja incluida en la carta de Resend es una solicitud por
+correo al buzón administrativo. Valida su gestión antes de publicar.
+
 1. Usa un proyecto Pages de prueba dedicado con un origen estable `https://<proyecto>.pages.dev` y su propia D1 vinculada como `FORMS_DB`. Conserva las vinculaciones de `cim-studio-editorial-preview` y de producción. En D1 de prueba, aplica el esquema de formularios y newsletter y después `referrals-migration.sql`, que se puede volver a aplicar para añadir la tabla de destinos de envío. Pages usa `sh scripts/build-preview.sh` con salida `public`.
 2. En GetResponse crea la lista de prueba `cim_studio_referral_test`, con doble opt-in para la API y sin campañas comerciales. Guarda su ID como `GETRESPONSE_CAMPAIGN_ID`. En Pages fija `REFERRALS_TEST_MODE=true`, `CONTROLLED_TEST_MODE=true` y el mismo origen exacto en `CONTROLLED_TEST_ORIGIN`, `NEWSLETTER_ORIGIN` y `CAJITA_TEST_ORIGIN`. Guarda `CONTROLLED_TEST_USER` y `CONTROLLED_TEST_PASSWORD` (32 caracteres como mínimo), y `REFERRALS_TEST_EMAILS` con 2 a 10 buzones de prueba separados por comas. Configura los controles habituales de newsletter, un widget Turnstile para ese host y un remitente verificado en Resend. Conserva los ajustes de la lista, Turnstile y formularios de producción.
 3. Para el entorno de prueba, despliega `config/referral-cron.test.jsonc`. El Worker llama al endpoint `/api/referrals/reconcile-test` de Pages. Guarda el mismo `REFERRALS_TEST_CRON_SECRET` como secreto en ambos servicios y activa `REFERRALS_ENABLED=true` y `REFERRALS_AUTOMATION_ENABLED=true` en Pages. Verifica en Cloudflare que el Worker tenga configurado el disparador `*/5 * * * *` y comprueba en D1 que una recomendación pendiente se procesa. Para producción, copia `config/referral-cron.wrangler.jsonc.example` a un archivo local y guarda el mismo `REFERRALS_CRON_SECRET` como secreto en Pages y el Worker. El Worker solo llama a `https://cimstudio.es/api/referrals/reconcile`. Pages mantiene la vinculación D1 y las credenciales de correo y GetResponse existentes. Tras aplicar la migración, activa `REFERRALS_ENABLED=true` y `REFERRALS_AUTOMATION_ENABLED=true` en Pages.
