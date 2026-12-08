@@ -88,7 +88,7 @@ export async function handleControlledNewsletter(request,env,{fetcher=fetch,now=
   // Fail before consent/claims/provider reads if the local API migration is missing.
   await db.prepare('SELECT request_id FROM newsletter_api_deliveries LIMIT 1').first();
   // Validate the destination and double opt-in on every NEW attempt. Never bypass an existing claim.
-  const prepared=prepareNewsletterApi(env,data.email,data.subscriberType);
+  const prepared=prepareNewsletterApi(env,data.email,data.subscriberType,data.language);
   stage='getresponse_campaign';
   await verifyNewsletter(env.GETRESPONSE_API_KEY,env.GETRESPONSE_CAMPAIGN_ID,fetcher);
   const query=new URLSearchParams({'query[email]':data.email,'query[campaignId]':'PL6jh',perPage:'100'});

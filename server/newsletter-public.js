@@ -68,7 +68,7 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
    throw new Rejection('pending',409);
   }
   step('getresponse_prepare','request_configuration');
-  const prepared=prepareNewsletterApi(env,data.email,data.subscriberType,{startTimeout:false});
+  const prepared=prepareNewsletterApi(env,data.email,data.subscriberType,data.language,{startTimeout:false});
   step('getresponse_campaign','campaign_verification');
   await verifyNewsletter(env.GETRESPONSE_API_KEY,campaign,fetcher,preview?.campaignName);
   step('getresponse_contacts','contacts_verification');

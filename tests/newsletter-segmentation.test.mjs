@@ -9,12 +9,12 @@ import {handleControlledNewsletter} from '../server/getresponse-controlled-handl
 test('audience is mandatory and uses an independently configured real field ID, never the consent ID',()=>{
  for(const type of [undefined,'','professional','other',true,{},['particular']])assert.throws(()=>subscriberType(type));
  for(const id of [undefined,'','njH9fM',' id with space '])assert.equal(segmentationReady({GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID:id}),false);
- const env={GETRESPONSE_CAMPAIGN_ID:'PL6jh',GETRESPONSE_API_KEY:'simulation-key',GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID:'simulation-type'};
- for(const type of ['particular','profesional']){
-  const prepared=prepareNewsletterApi(env,'person@example.test',type),body=JSON.parse(prepared.options.body);
+ const env={GETRESPONSE_CAMPAIGN_ID:'PL6jh',GETRESPONSE_API_KEY:'simulation-key',GR_LANGUAGE_FIELD_ID:'simulation-language',GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID:'simulation-type'};
+ for(const language of ['ca','es','en'])for(const type of ['particular','profesional']){
+  const prepared=prepareNewsletterApi(env,'person@example.test',type,language),body=JSON.parse(prepared.options.body);
   assert.equal(prepared.url,'https://api.getresponse.com/v3/contacts');assert.deepEqual(body.campaign,{campaignId:'PL6jh'});
   assert.equal(Object.hasOwn(body,'dayOfCycle'),false);
-  assert.deepEqual(body.customFieldValues,[{customFieldId:'njH9fM',value:['aceptado']},{customFieldId:'simulation-type',value:[type]}]);
+  assert.deepEqual(body.customFieldValues,[{customFieldId:'njH9fM',value:['aceptado']},{customFieldId:'simulation-type',value:[type]},{customFieldId:'simulation-language',value:[language]}]);
   assert.ok(!Object.keys(body).some(key=>/confirmed|founder|autoresponder/i.test(key)));
  }
  assert.throws(()=>prepareNewsletterApi({...env,GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID:''},'person@example.test','particular'));
@@ -47,7 +47,7 @@ test('normal professional signup sends classification and consent together, with
    if(url.includes('/campaigns/'))return Response.json({campaignId:'PL6jh',name:'cim_studio_newsletter',optinTypes:{api:'double'}});
    if(url.includes('/contacts?'))return Response.json([]);
    assert.equal(url,'https://api.getresponse.com/v3/contacts');assert.equal(options.method,'POST');posts++;
-   assert.deepEqual(JSON.parse(options.body).customFieldValues,[{customFieldId:'njH9fM',value:['aceptado']},{customFieldId:s.env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,value:['profesional']}]);
+   assert.deepEqual(JSON.parse(options.body).customFieldValues,[{customFieldId:'njH9fM',value:['aceptado']},{customFieldId:s.env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,value:['profesional']},{customFieldId:'simulation-language',value:['es']}]);
    return new Response(null,{status:202});
   };
   const input={...s.data,subscriberType:'profesional'};

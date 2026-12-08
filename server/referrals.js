@@ -131,8 +131,9 @@ export async function reconcileReferrals(env){
       WHERE owner_hash=s.owner_hash AND kind='referrer')<=? ORDER BY s.confirmed_at,s.subject_hash LIMIT 20`
  ).bind(kind,kind,COUPON_CENTS,kind,MAX_COUPONS)));
  const outstanding=(await db.prepare(
-  'SELECT c.coupon_id,c.owner_hash,c.kind,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
+  'SELECT c.coupon_id,c.owner_hash,c.kind,consent.language,CASE WHEN c.kind=\'referrer\' THEN o.email_cipher ELSE s.email_cipher END AS email_cipher '+
   'FROM referral_coupons c JOIN referral_signups s ON s.subject_hash=c.source_subject_hash '+
+  'LEFT JOIN referral_signups recipient ON recipient.subject_hash=c.owner_hash LEFT JOIN newsletter_consent_requests consent ON consent.request_id=recipient.request_id '+
   'LEFT JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
   'LEFT JOIN referral_coupon_notice_members n USING(coupon_id) '+
   'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) ORDER BY c.created_at,c.coupon_id LIMIT 10'
@@ -169,19 +170,20 @@ export async function reconcileReferrals(env){
    if(!snapshot)continue;
    const balance=new Intl.NumberFormat('es-ES').format((snapshot.notice_cents??snapshot.notice_balance*LEGACY_COUPON_CENTS)/100);
    const panel=origin+'/recomienda/#acceso='+token,shop=origin+'/cajita/#acceso='+token;
-   const intro='Ya tienes '+balance+' € de descuento acumulados en esta dirección de correo electrónico.';
-   const reminder='Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.';
-   const invite=origin+'/recomienda/#mi-enlace',question='¿Quieres conseguir más descuentos?';
-   const invitation='Obtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.';
-   const nextText=coupon.kind==='referred'?`${question}\n\n${invitation}\n\nObtener mi enlace personal: ${invite}`:reminder;
-   const nextHtml=coupon.kind==='referred'?`<p>${question}</p><p>${invitation}</p><p><a href="${invite}">Obtener mi enlace personal</a></p>`:`<p>${reminder}</p>`;
-   const thanks='Gracias por formar parte,';
+   const invite=origin+'/recomienda/#mi-enlace';
+   const copy={
+    es:{intro:`Ya tienes ${balance} € de descuento acumulados en esta dirección de correo electrónico.`,reminder:'Recuerda que puedes seguir acumulando descuentos recomendando CIM Studio a otros profesionales.',question:'¿Quieres conseguir más descuentos?',invitation:'Obtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.',link:'Obtener mi enlace personal',subject:`Ya tienes ${balance} € de descuento en `,actions:'Ahora puedes:',panel:'Consultar mis descuentos',buy:'Comprar la caja regalo',thanks:'Gracias por formar parte,',closing:'Un abrazo,',names:'Magda y Cati'},
+    ca:{intro:`Ja tens ${balance} € de descompte acumulats en aquesta adreça electrònica.`,reminder:'Pots continuar acumulant descomptes si recomanes CIM Studio a altres professionals.',question:'Vols aconseguir més descomptes?',invitation:'Aconsegueix el teu enllaç personal i recomana CIM Studio a altres professionals del sector.',link:'Obtenir el meu enllaç personal',subject:`Ja tens ${balance} € de descompte a `,actions:'Ara pots:',panel:'Consultar els meus descomptes',buy:'Comprar la capsa regal',thanks:'Gràcies per formar-ne part,',closing:'Una abraçada,',names:'Magda i Cati'},
+    en:{intro:`You have €${balance} in discounts linked to this email address.`,reminder:'You can earn more discounts by recommending CIM Studio to other professionals.',question:'Would you like to earn more discounts?',invitation:'Get your personal link and share CIM Studio with other professionals.',link:'Get my personal link',subject:`You have €${balance} off at `,actions:'You can now:',panel:'View my discounts',buy:'Buy the gift box',thanks:'Thank you for being part of our community.',closing:'Warm wishes,',names:'Magda and Cati'}
+   }[coupon.language||'es'];
+   const nextText=coupon.kind==='referred'?`${copy.question}\n\n${copy.invitation}\n\n${copy.link}: ${invite}`:copy.reminder;
+   const nextHtml=coupon.kind==='referred'?`<p>${copy.question}</p><p>${copy.invitation}</p><p><a href="${invite}">${copy.link}</a></p>`:`<p>${copy.reminder}</p>`;
    const response=await fetch('https://api.resend.com/emails',{
     method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'referral-coupon/'+coupon.coupon_id},
-    body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:'Ya tienes '+balance+' € de descuento en '+(snapshot.notice_cents===null?'CIM Studio':'CIM STUDIO'),
-     text:`${intro}\n\nAhora puedes:\n\n- Consultar mis descuentos: ${panel}\n- Comprar la caja regalo: ${shop}\n\n${nextText}\n\n${thanks}\n\nUn abrazo,\n\nMagda y Cati`,
-     html:`<p>${intro}</p><p>Ahora puedes:</p><ul><li><a href="${panel}">Consultar mis descuentos</a></li><li><a href="${shop}">Comprar la caja regalo</a></li></ul>${nextHtml}<p>${thanks}</p><p>Un abrazo,</p><p>Magda y Cati</p>`}),
+    body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject:copy.subject+(snapshot.notice_cents===null?'CIM Studio':'CIM STUDIO'),
+     text:`${copy.intro}\n\n${copy.actions}\n\n- ${copy.panel}: ${panel}\n- ${copy.buy}: ${shop}\n\n${nextText}\n\n${copy.thanks}\n\n${copy.closing}\n\n${copy.names}`,
+     html:`<p>${copy.intro}</p><p>${copy.actions}</p><ul><li><a href="${panel}">${copy.panel}</a></li><li><a href="${shop}">${copy.buy}</a></li></ul>${nextHtml}<p>${copy.thanks}</p><p>${copy.closing}</p><p>${copy.names}</p>`}),
    });
    await response.body?.cancel();
    if(response.ok)await db.prepare(`INSERT OR IGNORE INTO referral_coupon_delivery(coupon_id,delivered_at)
