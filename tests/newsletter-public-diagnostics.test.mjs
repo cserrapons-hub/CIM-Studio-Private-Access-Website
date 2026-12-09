@@ -49,9 +49,9 @@ test('public POST timeout starts only at sending; early header validation and ot
  });
  AbortSignal.timeout=ms=>{assert.equal(ms,12000);const controller=new AbortController();signals.push(controller);return controller.signal;};
  try{
-  const deferred=prepareNewsletterApi(s.env,s.data.email,'particular',{startTimeout:false});assert.equal(deferred.options.signal,undefined);assert.equal(signals.length,0);
-  assert.throws(()=>prepareNewsletterApi({...s.env,GETRESPONSE_API_KEY:'bad\r\n'+privateMarker},s.data.email,'particular',{startTimeout:false}));
+  const deferred=prepareNewsletterApi(s.env,s.data.email,'particular','es',{startTimeout:false});assert.equal(deferred.options.signal,undefined);assert.equal(signals.length,0);
+  assert.throws(()=>prepareNewsletterApi({...s.env,GETRESPONSE_API_KEY:'bad\r\n'+privateMarker},s.data.email,'particular','es',{startTimeout:false}));
   const response=await s.run();assert.equal(response.status,202);assert.equal(signals.length,4,'Turnstile, campaign GET, contacts GET and POST each create their own timeout');
-  prepareNewsletterApi(s.env,s.data.email,'particular');assert.equal(signals.length,5,'existing private adapter retains default timeout');
+  prepareNewsletterApi(s.env,s.data.email,'particular','es');assert.equal(signals.length,5,'existing private adapter retains default timeout');
  }finally{AbortSignal.timeout=original;s.close();}
 });

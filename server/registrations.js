@@ -39,7 +39,7 @@ export async function handleRegistration(request,env,kind,fetcher=fetch,now=new 
   const policyVersion=testPolicy?testPolicy.version:legal.version,policyConsent=testPolicy?{es:{[kind]:testPolicy.es.consent},en:{[kind]:testPolicy.en.consent}}:consent;
   sameOrigin(request,env);const raw=await readJson(request),data=kind==='samples'?validateSampleRequest(raw):validate(raw,kind);
   if(testPolicy)await validateRegistrationTestData(raw,data,env,kind);
-  if(raw.legalVersion!==policyVersion)throw new Rejection('consent');
+  if(!policyConsent[data.language]?.[kind]||raw.legalVersion!==policyVersion)throw new Rejection('consent');
   const db=database(env,kind);await checkStore(db,kind);await rate(request,env,db,now);
   const response=await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:raw.token})});
   if(!response.ok)throw new Rejection('unavailable',503);const proof=await response.json();

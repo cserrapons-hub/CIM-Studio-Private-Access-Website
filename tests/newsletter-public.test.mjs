@@ -54,7 +54,7 @@ test('rollback omits dayOfCycle but still requires API double opt-in and never s
     if(url.includes('/campaigns/'))return Response.json({campaignId:'PL6jh',name:'cim_studio_newsletter',optinTypes:{api:optin}});
     if(url.includes('/contacts?'))return Response.json([]);
     assert.equal(url,'https://api.getresponse.com/v3/contacts');assert.equal(options.method,'POST');
-    assert.deepEqual(JSON.parse(options.body),{email:s.data.email,campaign:{campaignId:'PL6jh'},customFieldValues:[{customFieldId:'njH9fM',value:['aceptado']},{customFieldId:s.env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,value:[type]}]});
+    assert.deepEqual(JSON.parse(options.body),{email:s.data.email,campaign:{campaignId:'PL6jh'},customFieldValues:[{customFieldId:'njH9fM',value:['aceptado']},{customFieldId:s.env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,value:[type]},{customFieldId:'simulation-language',value:['es']}]});
     return new Response(null,{status:202});
    }});
    const posts=calls.filter(url=>url==='https://api.getresponse.com/v3/contacts');

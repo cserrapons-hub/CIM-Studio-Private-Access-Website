@@ -18,7 +18,12 @@ const endpoint='/api/cajita/checkout';
 async function setup(){
  const response=await fetch(endpoint),offer=await response.json();
  if(!response.ok)throw Error();
- document.querySelector('#price').textContent=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(offer.price/100);
+ const updatePrice=()=>{
+  const lang=document.documentElement.lang;
+  document.querySelector('#price').textContent=lang==='en'?'€'+offer.price/100:offer.price/100+' €';
+ };
+ updatePrice();
+ addEventListener('cim:locale',updatePrice);
  document.querySelector('#price-tax').hidden=false;
  document.querySelector('#price-launch').hidden=!offer.launch;
  if(!offer.available){status.textContent='La compra aún no está disponible.';return;}
@@ -29,13 +34,13 @@ async function setup(){
   const panel=await fetch('/api/referrals/dashboard',{headers:{'X-Referral-Access':access}});
   if(panel.ok){
    const panelData=await panel.json();
-   couponValues.push(...panelData.couponValues.slice(0,offer.maxCoupons));
-   const applicable=couponValues.length;
+   couponValues.push(...panelData.couponValues);
+   const applicable=Math.min(couponValues.length,offer.maxCoupons);
    for(let n=1;n<=applicable;n++)form.elements.count.add(new Option(n+' · −'+money(couponValues.slice(0,n).reduce((sum,value)=>sum+value,0)),n));
    form.elements.count.value=String(applicable);
   }
  }
- const data=()=>({count:Number(form.elements.count.value),delivery:form.elements.delivery.value});
+ const data=()=>({quantity:form.elements.quantity.valueAsNumber,count:Number(form.elements.count.value),delivery:form.elements.delivery.value});
  const quoteFor=selection=>{
   const previous=JSON.parse(sessionStorage.getItem('cajita-attempt')||'null');
   return previous?.selection===JSON.stringify(selection)?previous.quote:null;
@@ -43,9 +48,9 @@ async function setup(){
  const summary=selection=>{
   const frozen=quoteFor(selection);
   if(frozen)return frozen;
-  const {count,delivery}=selection;
-  const discount=couponValues.slice(0,count).reduce((sum,value)=>sum+value,0),shipping=delivery==='shipping'?offer.shipping:0;
-  const subtotal=offer.price-discount;
+  const {count,delivery,quantity}=selection;
+  const discount=couponValues.slice(0,count).reduce((sum,value)=>sum+value,0),shipping=delivery==='shipping'?offer.shipping*quantity:0;
+  const subtotal=offer.price*quantity-discount;
   return {price:offer.price,discount,shipping,subtotal,total:subtotal+shipping,pickupWindow:delivery==='pickup'?offer.pickupWindow:null};
  };
  const refresh=()=>{
@@ -54,13 +59,32 @@ async function setup(){
   const pickup=document.querySelector('#pickup-summary');
   document.querySelector('#pickup-label').hidden=pickup.hidden=!pickupWindow;
   pickup.textContent=pickupWindow||'';
+  document.querySelector('#quantity-summary').textContent=String(selection.quantity);
   document.querySelector('#product-price').textContent=money(price);
   document.querySelector('#discount').textContent=(discount?'−':'')+money(discount);
   document.querySelector('#subtotal').textContent=money(subtotal);
   document.querySelector('#shipping-price').textContent=money(shipping);
   document.querySelector('#total').textContent=money(total);
  };
- form.addEventListener('change',refresh);
+ function couponOptions(){
+  const select=form.elements.count,previous=Number(select.value);
+  const limit=Math.min(couponValues.length,offer.maxCoupons*(form.elements.quantity.valueAsNumber||0));
+  while(select.options.length>1)select.remove(1);
+  let savings=0;
+  for(let n=1;n<=limit;n++){savings+=couponValues[n-1];select.add(new Option(n+' · −'+money(savings),n));}
+  select.value=String(Math.min(previous,limit));
+ }
+ const updateSelection=event=>{
+  if(!['quantity','count','delivery'].includes(event.target.name))return;
+  if(!form.elements.quantity.validity.valid){
+   for(const id of ['quantity-summary','subtotal','discount','shipping-price','total'])document.getElementById(id).textContent='—';
+   return;
+  }
+  if(event.target.name==='quantity')couponOptions();
+  refresh();
+ };
+ form.addEventListener('input',updateSelection);
+ form.addEventListener('change',updateSelection);
  const outcome=new URLSearchParams(location.search).get('resultado');
  if(outcome==='recibido'){
   location.replace('/cajita/confirmacion/');
@@ -69,8 +93,9 @@ async function setup(){
  if(outcome==='cancelado'){
   const previous=JSON.parse(sessionStorage.getItem('cajita-attempt')||'null');
   if(previous){
-   const {count,delivery}=JSON.parse(previous.selection);
-   if(previous.quote && access && count>0 && count<=offer.maxCoupons){
+   const {count,delivery,quantity=1}=JSON.parse(previous.selection);
+   form.elements.quantity.value=String(quantity);couponOptions();
+   if(previous.quote && access && count>0 && count<=offer.maxCoupons*quantity){
     if(!Array.from(form.elements.count.options).some(option=>Number(option.value)===count))
      form.elements.count.add(new Option(count+' (reservados)',count));
     form.elements.count.value=String(count);
@@ -94,7 +119,7 @@ async function setup(){
   sessionStorage.setItem('cajita-attempt',JSON.stringify({selection,id,quote}));
   try{
    const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id,...selections,total:quote.total,pickupWindow:quote.pickupWindow,shipTo,access})});
+    body:JSON.stringify({id,...selections,language:document.documentElement.lang,total:quote.total,pickupWindow:quote.pickupWindow,shipTo,access})});
    const reply=await result.json();
    if(result.status===409)sessionStorage.removeItem('cajita-attempt');
    if(reply.error==='shipping_zone'){status.textContent='El envío está disponible para códigos postales de Baleares y Península.';return;}
@@ -109,4 +134,4 @@ async function setup(){
  refresh();
  form.hidden=false;
 }
-setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de la caja regalo.';});
+setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de el set de dos tazas de cortado.';});

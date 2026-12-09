@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Un regalo con alma · Caja regalo · CIM Studio</title>
+<title>Set de dues tasses de tallat de ceràmica fetes a mà, inspirades en sa Serra de Tramuntana · CiM Studio</title>
+<meta property="og:title" content="Set de dues tasses de tallat de ceràmica fetes a mà, inspirades en sa Serra de Tramuntana">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/cim-editorial.css">
 <link rel="stylesheet" href="/cajita/cajita.css">
 <script src="/cajita/checkout.js" defer></script>
-</head>
+<link rel="stylesheet" href="/studio.css"><script src="/studio-language.js"></script><script src="/cajita/language.js" defer></script></head>
 <body>
-<header class="site-header"><a href="/"><img src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a><nav><a href="/recomienda/">Recomendaciones</a></nav></header>
+<header class="site-header"><a href="/"><img src="/assets/cim-studio-logo-ink.png" alt="CIM Studio"></a><nav><a href="/recomienda/">Recomendaciones</a></nav><nav class="checkout-languages" aria-label="Idioma"><button data-lang="es">ES</button> / <button data-lang="ca">CAT</button> / <button data-lang="en">EN</button></nav></header>
 <main class="cajita-layout">
 <section class="cajita-hero" aria-labelledby="cajita-title">
 <div class="cajita-photos">
-<img class="cajita-cover" src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Caja regalo de CIM Studio con dos tazas artesanales" fetchpriority="high">
+<img class="cajita-cover" src="/recomienda/caja-regalo.webp" width="365" height="306" alt="Set de dos tazas de cortado artesanales de CiM Studio en su embalaje" fetchpriority="high">
 <template id="cajita-photo-hand"><img class="cajita-photo-detail" src="/cajita/taza-en-mano.webp" alt="Taza de cortado de CIM Studio sostenida con una mano" loading="lazy" decoding="async"></template>
 <template id="cajita-photo-seal"><img class="cajita-photo-detail" src="/cajita/taza-sello-cabra.webp" alt="Interior de la taza con el sello de la cabra" loading="lazy" decoding="async"></template>
 <p class="cajita-photo-note" hidden>Las dos imágenes de detalle son ilustraciones provisionales generadas con IA.</p>
 </div>
 <div class="cajita-buy" id="compra">
-<h1 id="cajita-title">Un regalo con alma</h1>
-<p class="cajita-price" id="price"></p>
-<p class="cajita-tax" id="price-tax" hidden>IVA incluido.</p>
-<p id="price-launch" hidden>Precio válido hasta el 31 de diciembre.</p>
-<p>Recogida gratuita en el taller de Sa Pobla. Envío a Mallorca, resto de Baleares y Península por 15,40 € IVA incluido por caja regalo.</p>
-<p class="fine">Los cupones se aplican al producto. El envío se suma después del descuento.</p>
+<h1 id="cajita-title"><span lang="ca" data-copy>Set de dues tasses de tallat de ceràmica fetes a mà, inspirades en sa Serra de Tramuntana</span><span lang="es" data-copy>Set de dos tazas de cortado de cerámica hechas a mano, inspiradas en la Serra de Tramuntana</span><span lang="en" data-copy>Set of two handmade ceramic cortado cups, inspired by the Serra de Tramuntana</span></h1>
+<p class="cajita-price"><strong id="price"></strong><strong id="price-tax" hidden><span lang="ca" data-copy> — IVA inclòs.</span><span lang="es" data-copy> — IVA incluido.</span><span lang="en" data-copy> — VAT included.</span></strong></p>
+<p id="price-launch" hidden><span lang="ca" data-copy>Preu vàlid fins dia 31 de desembre.</span><span lang="es" data-copy>Precio válido hasta el 31 de diciembre.</span><span lang="en" data-copy>Price valid until 31 December.</span></p>
+<p><span lang="ca" data-copy>Recollida gratuïta al nostre taller de Sa Pobla o enviament a Mallorca, resta de Balears i Península per 10,40 € (IVA inclòs).</span><span lang="es" data-copy>Recogida gratuita en nuestro taller de Sa Pobla o envío a Mallorca, resto de Baleares y Península por 10,40 € (IVA incluido).</span><span lang="en" data-copy>Free pickup from our studio in Sa Pobla, or delivery to Mallorca, the other Balearic Islands and mainland Spain for €10.40 (VAT included).</span></p>
+<p><span lang="ca" data-copy>Els cupons de descompte s’apliquen al producte.</span><span lang="es" data-copy>Los cupones de descuento se aplican al producto.</span><span lang="en" data-copy>Vouchers are applied to the product.</span></p>
+<p><span lang="ca" data-copy>L’enviament se suma després del descompte.</span><span lang="es" data-copy>El envío se suma después del descuento.</span><span lang="en" data-copy>Delivery is added after the discount.</span></p>
 <p><a href="/recomienda/#mi-enlace">Solicita tu enlace privado para aplicar tus descuentos</a>.</p>
 <form id="checkout" hidden>
 <label for="delivery">Entrega</label>
@@ -43,12 +44,13 @@
 <input id="postal" name="postal" autocomplete="shipping postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required>
 <p class="fine">Envíos disponibles en Baleares y Península.</p>
 </fieldset>
+<label for="quantity">Cantidad</label><input id="quantity" name="quantity" type="number" value="1" min="1" max="9999" step="1" required>
 <label for="count">Cupones de descuento</label>
 <select id="count" name="count"><option value="0">Sin descuentos</option></select>
 <dl aria-live="polite">
-<dt>Cantidad</dt><dd>1 caja regalo</dd>
+<dt>Cantidad</dt><dd id="quantity-summary">1</dd>
 <dt id="pickup-label" hidden>Recogida</dt><dd id="pickup-summary" hidden></dd>
-<dt>Precio de la caja regalo</dt><dd id="product-price"></dd>
+<dt>Precio del set de dos tazas de cortado</dt><dd id="product-price"></dd>
 <dt>Descuento en el producto</dt><dd id="discount"></dd>
 <dt>Producto con descuento</dt><dd id="subtotal"></dd>
 <dt>Transporte</dt><dd id="shipping-price"></dd>
@@ -60,48 +62,43 @@
 </form>
 <p id="status" role="status" aria-live="polite"></p>
 </div></section>
-<div class="cajita-story">
-<section><h2>¿Qué te llevas?</h2>
-<p>Un regalo menos en tu lista de regalos pendientes de esta Navidad.</p>
-<p>Un regalo artesanal, con alma, hecho aquí, en Mallorca.</p>
-<p class="story-pause story-pause-continuation"><strong>¿Y por qué tiene alma?</strong></p>
-<p>Bueno, podríamos decir que es simplemente una caja de cartón con dos tazas de cortado dentro.</p>
-<p>Pero hay algo más.</p>
-<p>La caja la ha fabricado la Fundación Juan XXIII, en uno de sus proyectos de inclusión laboral.</p>
-<p>La lana de oveja que protege las tazas es de Mallorca, producida por Aina Canyellas en su finca de Lloseta.</p>
-<div class="story-pair">
-<figure><div><img class="story-wool" src="/cajita/lana-mallorca.webp" alt="Textura de la lana de oveja de Mallorca" width="600" height="800" loading="lazy" decoding="async"></div><figcaption>Fotografía de Aina Canyellas.</figcaption></figure>
-<figure><div><img class="story-serra" src="/cajita/serra-tramuntana.webp" alt="Piedra caliza, vegetación y montañas de la Serra de Tramuntana" width="600" height="800" loading="lazy" decoding="async"></div><figcaption>Fotografía de David Vives.</figcaption></figure>
-</div>
-<p>Les hemos hecho unos relieves a las paredes de las tazas simulando, de manera muy minimalista, la Serra de Tramuntana.</p>
-<p>Y en su interior hemos grabado lo que básicamente te encuentras en cualquier punto de la Serra, una cabra y un cabrito, para que lo descubras en el último sorbo.</p>
-</section>
-<section><h2>¿Cómo te lo llevas?</h2>
-<p>Lo compras online, lo recoges en nuestro taller o lo recibes en casa.</p>
-<p>Compras artesanía.</p>
-<p>Compras local.</p>
-<p>A un solo clic.</p>
-</section>
-<section><h2>¿Para quién es?</h2>
-<p>Para cualquier amante de nuestra tierra.</p>
-<p>Amante de los cortados.</p>
-<p>Amante de lo artesanal y del producto local.</p>
-<p class="story-pause"><strong>¿Nada de eso?</strong></p>
-<p>Entonces no es para ti.</p>
-</section>
-<section><h2>¿Cuándo te lo llevas?</h2>
-<p>Si lo compras hasta el 16 de diciembre incluido, podrás recogerlo en nuestro taller de Sa Pobla el 24 de diciembre, de 15:00 a 18:00 h.</p>
-<p>Si lo compras hasta el 31 de diciembre incluido, podrás recogerlo el 4 de enero, de 15:00 a 18:00 h.</p>
-<p>También puedes solicitar el envío a domicilio, aunque en ese caso no podemos garantizarte una fecha de entrega.</p>
-<p class="story-pause"><strong>¿Por?</strong></p>
-<p>Porque hay cosas que no están en nuestras manos.</p>
-</section>
-</div>
+<div class="cajita-story"><section>
+<h2 class="story-question"><span lang="ca" data-copy>Què t’endús?</span><span lang="es" data-copy>¿Qué te llevas?</span><span lang="en" data-copy>What are you getting?</span></h2>
+<p><span lang="ca" data-copy>Un regal menys a sa llista de regals pendents que puguis tenir aquest Nadal.</span><span lang="es" data-copy>Un regalo menos en la lista de regalos pendientes que puedas tener esta Navidad.</span><span lang="en" data-copy>One less gift to find this Christmas, if you still have any on your list.</span></p>
+<p><span lang="ca" data-copy>Senzillament, són dues tasses de tallat.</span><span lang="es" data-copy>Sencillamente, son dos tazas de cortado.</span><span lang="en" data-copy>Quite simply, they’re two cortado cups.</span></p>
+<p><span lang="ca" data-copy>Això sí, fetes a mà, i inspirades en sa nostra Serra.</span><span lang="es" data-copy>Eso sí, hechas a mano e inspiradas en nuestra Serra.</span><span lang="en" data-copy>Handmade, though, and inspired by our Serra.</span></p>
+<h2 class="story-question"><span lang="ca" data-copy>Què tenen per estar inspirades en sa Serra de Tramuntana?</span><span lang="es" data-copy>¿Qué tienen para estar inspiradas en la Serra de Tramuntana?</span><span lang="en" data-copy>What makes them inspired by the Serra de Tramuntana?</span></h2>
+<p><span lang="ca" data-copy>Als seus costats hem volgut simular ses formes de ses muntanyes. Ara bé, és una cosa bastant subtil i minimalista.</span><span lang="es" data-copy>En los laterales hemos querido imitar las formas de las montañas. Eso sí, de una forma bastante sutil y minimalista.</span><span lang="en" data-copy>We wanted the sides to echo the shapes of the mountains. It’s quite subtle and minimalist, though.</span></p>
+<p><span lang="ca" data-copy>A dedins hi hem gravat un cabrit, bàsicament lo que te trobes a qualsevol punt de sa Serra.</span><span lang="es" data-copy>Dentro hemos grabado un cabrito, básicamente lo que te encuentras en cualquier punto de la Serra.</span><span lang="en" data-copy>We’ve engraved a little goat inside, which is pretty much what you’ll come across anywhere in the Serra.</span></p>
+<h2 class="story-question"><span lang="ca" data-copy>Per què hauria de comprar aquest set i no qualsevol altra cosa que pugui comprar a un centre comercial?</span><span lang="es" data-copy>¿Por qué debería comprar este set y no cualquier otra cosa que pueda comprar en un centro comercial?</span><span lang="en" data-copy>Why buy this set instead of something I could pick up at a shopping centre?</span></h2>
+<p><span lang="ca" data-copy>Compra lo que te faci ganes, només faltaria.</span><span lang="es" data-copy>Compra lo que te apetezca, faltaría más.</span><span lang="en" data-copy>Buy whatever takes your fancy, of course.</span></p>
+<p><span lang="ca" data-copy>Lo que té aquest set és que no només t’endús un regal, també dones un cop de mà al producte local i a s’artesania de ses Illes.</span><span lang="es" data-copy>Lo que tiene este set es que, además de llevarte un regalo, echas una mano al producto local y a la artesanía de las islas.</span><span lang="en" data-copy>The thing about this set is that you get a gift and give local products and island craftsmanship a helping hand.</span></p>
+<p><span lang="ca" data-copy>Ens ajudes a noltros, a CiM Studio.</span><span lang="es" data-copy>Nos ayudas a nosotras, a CiM Studio.</span><span lang="en" data-copy>You’re helping us at CiM Studio.</span></p>
+<p><span lang="ca" data-copy>Però també ajudes n’Aina Canyellas i s’Associació de Ramaders de s’Ovella Rotja Mallorquina, ja que ses dues tasses venen enrevoltades de llana mallorquina.</span><span lang="es" data-copy>Pero también ayudas a Aina Canyellas y a la Associació de Ramaders de s’Ovella Rotja Mallorquina, porque las dos tazas vienen envueltas en lana mallorquina.</span><span lang="en" data-copy>But you’re also helping Aina Canyellas and the Associació de Ramaders de s’Ovella Rotja Mallorquina, because the two cups come wrapped in Mallorcan wool.</span></p>
+<p><span lang="ca" data-copy>Ajudes també sa Fundació Juan XXIII, ja que ses capses de cartó on venen ses tasses han estat fabricades pels seus treballadors en un dels seus projectes d’inclusió laboral.</span><span lang="es" data-copy>También ayudas a la Fundació Juan XXIII, porque las cajas de cartón en las que vienen las tazas las han fabricado sus trabajadores en uno de sus proyectos de inclusión laboral.</span><span lang="en" data-copy>You’re also helping the Fundació Juan XXIII. Its workers made the cardboard boxes the cups come in as part of one of their employment inclusion projects.</span></p>
+<div class="story-pair"><figure><div><img class="story-wool" src="/cajita/lana-mallorca.webp" alt="Textura de la lana de oveja de Mallorca" width="600" height="800" loading="lazy" decoding="async"></div><figcaption><em><span lang="ca" data-copy>Llana de n’Aina Canyellas, Associació de Ramaders de s’Ovella Rotja Mallorquina.</span><span lang="es" data-copy>Lana de Aina Canyellas, Associació de Ramaders de s’Ovella Rotja Mallorquina.</span><span lang="en" data-copy>Wool from Aina Canyellas, Associació de Ramaders de s’Ovella Rotja Mallorquina.</span></em></figcaption></figure>
+<figure><div><img class="story-serra" src="/cajita/serra-tramuntana.webp" alt="Piedra caliza, vegetación y montañas de la Serra de Tramuntana" width="600" height="800" loading="lazy" decoding="async"></div><figcaption><em><span lang="ca" data-copy>Serra de Tramuntana. Fotografia de David Vives.</span><span lang="es" data-copy>Serra de Tramuntana. Fotografía de David Vives.</span><span lang="en" data-copy>Serra de Tramuntana. Photograph by David Vives.</span></em></figcaption></figure></div>
+<h2 class="story-question"><span lang="ca" data-copy>Per qui és?</span><span lang="es" data-copy>¿Para quién es?</span><span lang="en" data-copy>Who’s it for?</span></h2>
+<p><span lang="ca" data-copy>Per qualsevol persona que valori lo artesanal i lo fet aquí, a Mallorca.</span><span lang="es" data-copy>Para cualquiera que valore lo artesanal y lo hecho aquí, en Mallorca.</span><span lang="en" data-copy>Anyone who values handmade things made right here in Mallorca.</span></p>
+<p><span lang="ca" data-copy>I també, clar, a qui li agradin es tallats.</span><span lang="es" data-copy>Y también, claro, para quien disfrute de un cortado.</span><span lang="en" data-copy>And anyone who likes a cortado, of course.</span></p>
+<p class="story-followup"><strong><span lang="ca" data-copy>No? Res d’això?</span><span lang="es" data-copy>¿No? ¿Nada de eso?</span><span lang="en" data-copy>No? None of that?</span></strong></p>
+<p><span lang="ca" data-copy>Llavors no és per tu.</span><span lang="es" data-copy>Entonces no es para ti.</span><span lang="en" data-copy>Then it’s not for you.</span></p>
+<h2 class="story-question"><span lang="ca" data-copy>Com t’ho endús?</span><span lang="es" data-copy>¿Cómo te lo llevas?</span><span lang="en" data-copy>How do you get it?</span></h2>
+<p><span lang="ca" data-copy>Ho compres online.</span><span lang="es" data-copy>Lo compras online.</span><span lang="en" data-copy>Buy it online.</span></p>
+<p><span lang="ca" data-copy>Ho reculls al nostre taller o ho reps a casa.</span><span lang="es" data-copy>Lo recoges en nuestro taller o lo recibes en casa.</span><span lang="en" data-copy>Pick it up from our studio or have it delivered to your door.</span></p>
+<h2 class="story-question"><span lang="ca" data-copy>Quan?</span><span lang="es" data-copy>¿Cuándo?</span><span lang="en" data-copy>When?</span></h2>
+<p><span lang="ca" data-copy>Si ho compres fins dia 16 de desembre a les 23.59 h, ho podràs recollir al nostre taller de Sa Pobla dia 24 de desembre, de 15.00 h a 18.00 h.</span><span lang="es" data-copy>Si lo compras hasta el 16 de diciembre a las 23.59 h, podrás recogerlo en nuestro taller de Sa Pobla el 24 de diciembre, de 15.00 h a 18.00 h.</span><span lang="en" data-copy>Order by 11.59 pm on 16 December and you can collect it from our studio in Sa Pobla on 24 December, between 3.00 pm and 6.00 pm.</span></p>
+<p><span lang="ca" data-copy>Si ho compres entre dia 17 i dia 31 de desembre, fins a les 23.59 h, ho podràs recollir al nostre taller de Sa Pobla dia 4 de gener, de 15.00 h a 18.00 h.</span><span lang="es" data-copy>Si lo compras entre el 17 y el 31 de diciembre, hasta las 23.59 h, podrás recogerlo en nuestro taller de Sa Pobla el 4 de enero, de 15.00 h a 18.00 h.</span><span lang="en" data-copy>Order between 17 December and 11.59 pm on 31 December and you can collect it from our studio in Sa Pobla on 4 January, between 3.00 pm and 6.00 pm.</span></p>
+<p><span lang="ca" data-copy>Si ho compres a partir de gener, t’avisarem per correu des dia de sa recollida.</span><span lang="es" data-copy>Si lo compras a partir de enero, te avisaremos por correo del día de recogida.</span><span lang="en" data-copy>If you order from January onwards, we’ll email you with your pickup date.</span></p>
+<p><span lang="ca" data-copy>Si demanes enviament a domicili, compta entre 2 i 7 dies, aproximadament. No ho sabem exactament i no podem garantir una data d’entrega.</span><span lang="es" data-copy>Si pides envío a domicilio, calcula entre 2 y 7 días, aproximadamente. No lo sabemos con exactitud y no podemos garantizar una fecha de entrega.</span><span lang="en" data-copy>If you choose home delivery, allow roughly 2 to 7 days. We can’t say exactly or guarantee a delivery date.</span></p>
+<p class="story-followup"><strong><span lang="ca" data-copy>Per?</span><span lang="es" data-copy>¿Por?</span><span lang="en" data-copy>Why?</span></strong></p>
+<p><span lang="ca" data-copy>No està en ses nostres mans.</span><span lang="es" data-copy>No está en nuestras manos.</span><span lang="en" data-copy>It’s out of our hands.</span></p>
+</section></div>
 <section id="condiciones">
 <h2>Condiciones de compra</h2>
 <p>Vende CIM STUDIO ESPJ, NIF E88749155, Carrer Joan Sindic, 7, planta baja, 07420 Sa Pobla, Illes Balears, España. Para pedidos, entrega, incidencias y devoluciones, escribe a <a href="mailto:pedidos@cimstudio.es">pedidos@cimstudio.es</a>.</p>
 <p>El precio y el transporte se muestran con IVA incluido antes de pagar con tarjeta en Stripe. Tras el pago te enviaremos una confirmación por correo. Te contactaremos para coordinar la recogida o informarte del envío. Salvo que acordemos otro plazo, la entrega se realizará como máximo en 30 días naturales desde la compra.</p>
-<p>Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a la recepción de la caja regalo. Comunícalo a la dirección de correo indicada con tu nombre, referencia del pedido y una declaración inequívoca. Devuelve la caja regalo al taller en un máximo de 14 días desde que comuniques el desistimiento. Asumes el coste directo de la devolución por desistimiento. Reembolsaremos el pago y, cuando proceda, el coste del envío ordinario mediante el mismo medio de pago. Podemos esperar a recibir el producto o una prueba de su devolución. Conservas tus derechos legales si el producto presenta una falta de conformidad.</p>
+<p>Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a la recepción del set de dos tazas de cortado. Comunícalo a la dirección de correo indicada con tu nombre, referencia del pedido y una declaración inequívoca. Devuelve el set de dos tazas de cortado al taller en un máximo de 14 días desde que comuniques el desistimiento. Asumes el coste directo de la devolución por desistimiento. Reembolsaremos el pago y, cuando proceda, el coste del envío ordinario mediante el mismo medio de pago. Podemos esperar a recibir el producto o una prueba de su devolución. Conservas tus derechos legales si el producto presenta una falta de conformidad.</p>
 <h2>Privacidad de pedidos y recomendaciones</h2>
 <p>CIM STUDIO ESPJ utiliza los datos de contacto, entrega y pedido para tramitar la compra, enviar la confirmación y prestar asistencia. Stripe procesa el pago y conserva los datos de la operación. Cloudflare aloja la web y guarda el registro del pedido. Resend entrega las comunicaciones transaccionales y Google Workspace gestiona el correo de pedidos.</p>
 <p>El programa de recomendaciones usa el correo, la atribución y el estado de los cupones para gestionar el beneficio solicitado. GetResponse gestiona la suscripción con consentimiento y confirmación de correo. Comprar no añade el correo a la newsletter.</p>

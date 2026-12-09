@@ -1,6 +1,12 @@
 export const COUPON_CENTS=700;
 export const MAX_COUPONS=3;
-export const SHIPPING_CENTS=1540;
+export const MAX_REFERRAL_REWARDS=MAX_COUPONS-1;
+export const SHIPPING_CENTS=1040;
+export const cajitaProductName=language=>({
+ ca:'Set de dues tasses de tallat',
+ es:'Set de dos tazas de cortado',
+ en:'Set of two cortado cups',
+})[language]??'Set de dos tazas de cortado';
 
 const launchEndsOn='2026-12-31';
 const cutoff=Date.parse('2027-01-01T00:00:00+01:00');

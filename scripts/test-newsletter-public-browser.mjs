@@ -50,8 +50,8 @@ try{
    });
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'/');await page.waitForFunction(()=>window.cimFormSettings);
    await page.locator('[data-lang='+lang+']').click();
-   if(width===390){const positions=await page.evaluate(()=>{const b=document.querySelector('.invitation').getBoundingClientRect();return [...document.querySelectorAll('.invitation h1,.invitation > .primary')].map(e=>{const r=e.getBoundingClientRect();return Math.abs(r.x+r.width/2-(b.x+b.width/2));});});for(const offset of positions)assert.ok(offset<1,'Mobile title and CTA centred');assert.equal(await page.locator('.invitation .intro').first().evaluate(e=>getComputedStyle(e).textAlign),'left');}
-   await page.locator('[data-open=subscribe-dialog]').click();await page.waitForFunction(()=>window.turnstile);
+   if(width===390){const positions=await page.evaluate(()=>{const b=document.querySelector('.studio-story').getBoundingClientRect();return [...document.querySelectorAll('.studio-story h1,.studio-story > .primary')].map(e=>{const r=e.getBoundingClientRect();return Math.abs(r.x+r.width/2-(b.x+b.width/2));});});for(const offset of positions)assert.ok(offset<1,'Mobile title and CTA centred');assert.equal(await page.locator('.studio-story > p').first().evaluate(e=>getComputedStyle(e).textAlign),'left');}
+   await page.locator('.studio-story [data-open=subscribe-dialog]').click();await page.waitForFunction(()=>window.turnstile);
    assert.equal(await page.locator('#subscriber-type').inputValue(),'');await page.locator('#email').fill('owner@example.test');await page.locator('[name=marketing_consent]').check();await page.locator('#subscribe-dialog [type=submit]').click();assert.equal(posts,0,'Audience is mandatory');await page.locator('[name=marketing_consent]').uncheck();
    await page.selectOption('#subscriber-type',lang==='en'?'profesional':'particular');await page.locator('#subscribe-dialog [type=submit]').click();assert.equal(posts,0,'Consent stays mandatory and unchecked');
    await page.locator('[name=marketing_consent]').check();await page.locator('#subscribe-dialog [type=submit]').click();
