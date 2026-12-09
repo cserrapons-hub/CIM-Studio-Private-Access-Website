@@ -25,7 +25,7 @@ try{for(const origin of ['https://cimstudio.es','https://www.cimstudio.es'])for(
   return route.fulfill({body,contentType:name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':name.endsWith('.html')?'text/html':'application/octet-stream'});
  });
  let entryUrl=origin+'/?lang='+lang;if(origin==='https://www.cimstudio.es'){const redirect=await middleware({request:new Request(entryUrl),env:{},next:()=>{throw Error('missing redirect');}});assert.equal(redirect.status,308);entryUrl=redirect.headers.get('Location');}await page.goto(entryUrl);assert.equal(page.url(),'https://cimstudio.es/?lang='+lang);await page.waitForFunction(()=>window.cimFormSettings);assert.equal(configs,1);
- await page.locator(`[data-lang=${lang}]`).click();const id=kind==='subscribe'?'subscribe-dialog':kind+'-dialog';await page.locator(`[data-open=${id}]`).click();const form=page.locator(`form[data-form-kind=${kind}]`);
+ await page.locator(`[data-lang=${lang}]`).click();const id=kind==='subscribe'?'subscribe-dialog':kind+'-dialog';await page.locator(`[data-open=${id}]`).first().click();const form=page.locator(`form[data-form-kind=${kind}]`);
  await form.locator('[name=email]').fill('owner@example.test');
  if(kind==='subscribe')await form.locator('[name=subscriberType]').selectOption('profesional');
  if(kind==='samples')for(const [name,value] of Object.entries({name:'Example Professional',company:'Example Studio',discipline:'architecture',shippingAddress:'Example Street 1',postalCode:'00000',city:'Example City',province:'Example Region',country:'Example Country'})){

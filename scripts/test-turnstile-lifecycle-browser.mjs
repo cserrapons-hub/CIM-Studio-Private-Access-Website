@@ -25,7 +25,7 @@ try{
    return route.fulfill({body:readFileSync('public/'+file),contentType:file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/octet-stream'});
   });
   try{
-   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('https://cimstudio.es');if(scenario==='config_delayed')await page.locator('[data-open='+(kind==='subscribe'?'subscribe-dialog':kind+'-dialog')+']').click();await page.waitForFunction(()=>window.cimFormSettings);
+   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('https://cimstudio.es');if(scenario==='config_delayed')await page.locator('[data-open='+(kind==='subscribe'?'subscribe-dialog':kind+'-dialog')+']').first().click();await page.waitForFunction(()=>window.cimFormSettings);
    const dialog=kind==='subscribe'?'subscribe-dialog':kind+'-dialog';
    if(scenario==='config_delayed')await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+lang+']').click();await page.locator('[data-open='+dialog+']').click();
    if(scenario==='load_delayed'){await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+(lang==='es'?'en':'es')+']').click();await page.locator('[data-open='+dialog+']').click();}
