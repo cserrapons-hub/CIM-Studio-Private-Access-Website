@@ -14,7 +14,11 @@ test('open private access has the approved descriptions and CTA without duplicat
  const html=readFileSync('public/index.html','utf8'),js=readFileSync('public/script.js','utf8');
  assert.match(html,/Qui som i què feim/);assert.match(html,/Quiénes somos y qué hacemos/);
  assert.equal((html.match(/data-open="subscribe-dialog"/g)||[]).length,2);
- assert.equal((html.match(/Fer pinya amb CiM Studio/g)||[]).length,2);
- assert.equal((html.match(/data-open="subscribe-dialog">[^<]*<span[^>]+>Fer pinya amb CiM Studio<\/span><span[^>]+>Forma parte de CiM Studio/g)||[]).length,2);
+ assert.match(html,/data-open="subscribe-dialog"><span[^>]+>Entrar a sa llista de correus/);
+ assert.equal((html.match(/Fer pinya amb CiM Studio/g)||[]).length,1);
+ const lists=[...html.matchAll(/<ul class="subscription-benefits">(.*?)<\/ul>/gs)].map(match=>match[1]);
+ assert.equal(lists.length,2);
+ assert.equal(lists[0],lists[1]);
+ assert.doesNotMatch(html,/data-campaign="nadal-2026"/);
  assert.match(html,/data-open="samples-dialog"/);assert.doesNotMatch(html,/data-i18n="founders"/);
 });

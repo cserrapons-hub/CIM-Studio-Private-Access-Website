@@ -12,7 +12,7 @@
 .cajita-buy dd{margin:0;text-align:right}
 .cajita-story{display:grid;gap:clamp(3rem,8vw,7rem);padding:clamp(2rem,6vw,5rem) 0;border-top:1px solid var(--line)}
 .cajita-story section,#condiciones{width:min(100%,720px);margin-inline:auto}
-.cajita-story h2,#condiciones h2{margin-bottom:1.75rem}
+#condiciones h2{margin-bottom:1.75rem}
 .cajita-layout p,.cajita-layout p.fine{font-size:inherit;line-height:inherit;font-weight:400;margin:0 0 1.25rem}
 .cajita-story .story-pause{margin-top:2rem;margin-bottom:1.3rem}
 .cajita-story .story-pause-continuation{margin-top:0}
@@ -34,6 +34,8 @@
 }
 
 .cajita-buy h1{font-size:clamp(2rem,4vw,3rem)}
-.cajita-story .story-gap:not(:first-child){margin-top:clamp(2.5rem,5vw,4.5rem)}
+.cajita-story .story-question{margin-bottom:1rem}
+.cajita-story .story-question:not(:first-child){margin-top:clamp(3rem,6vw,5rem)}
+.cajita-story .story-followup{margin-bottom:.25rem}
 .story-pair figcaption{font-style:italic}
 .cajita-price strong{font-weight:500}

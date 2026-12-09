@@ -1,6 +1,8 @@
 import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 let html=await readFile('public/index.html','utf8');
+const benefits=html.match(/<ul class="subscription-benefits">.*?<\/ul>/s)?.[0];
+if(benefits) html=html.replace('<!-- subscription-benefits -->',benefits);
 for(const name of ['editorial.css','editorial-effects.js']){
  const bytes=await readFile(name);
  await writeFile('public/'+name,bytes);

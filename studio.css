@@ -3,7 +3,7 @@ html[lang=ca] [data-copy]:not([lang=ca]),html[lang=es] [data-copy]:not([lang=es]
 .header .header-scroll{top:auto;bottom:8%;height:min(8vw,90px)}
 .studio-story,.studio-gallery{width:min(86%,640px);margin:0 auto}
 .studio-story p,.studio-community p,.studio-community li{line-height:1.9}
-.studio-story p{margin:0 0 1.3em}.studio-story h1,.studio-community h2{font-family:var(--serif);font-weight:400;line-height:1.14;margin:0 0 1em}
+.studio-story p{margin:0 0 1.3em}.studio-story h1{font-family:var(--serif);font-weight:400;line-height:1.14;margin:0 0 1em}
 .studio-story .primary{margin:1rem 0 2.5rem}
 .studio-gallery{margin-top:clamp(64px,9vw,140px)}
 .studio-project{margin:0 0 clamp(48px,7vw,100px)}
@@ -37,3 +37,6 @@ html[lang=ca] [data-copy]:not([lang=ca]),html[lang=es] [data-copy]:not([lang=es]
 #subscribe-dialog h2{text-align:center}
 #subscribe-dialog .primary{justify-self:center;margin-inline:auto}
 @media(max-width:420px){.header .studio-tagline{padding-inline:4px;font-size:clamp(11px,3.3vw,14px)}}
+
+.studio-story .studio-gallery-intro{margin-top:clamp(2.5rem,6vw,4rem)}
+.studio-story .subscription-benefits{line-height:1.9;padding-inline-start:1.5em}
