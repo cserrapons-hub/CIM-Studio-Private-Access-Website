@@ -6,10 +6,9 @@ if(access){params.delete('acceso');history.replaceState(null,'',location.pathnam
 addEventListener('hashchange',()=>{
  if(/^[a-f0-9]{48}$/.test(new URLSearchParams(location.hash.slice(1)).get('acceso')||''))location.reload();
 });
-const activeForm=referralCode?form:referralForm;
-const activeButton=referralCode?button:referralButton;
-const security=document.getElementById(referralCode?'signup-security':'referral-security');
-const challengeContainer=security.firstElementChild;
+let activeForm=referralCode?form:referralForm;
+let activeButton=referralCode?button:referralButton;
+let security=document.getElementById(referralCode?'signup-security':'referral-security');
 const verificationStatus=document.createElement('p');
 verificationStatus.className='cim-small cim-secondary';
 verificationStatus.setAttribute('role','status');
@@ -22,10 +21,112 @@ retry.hidden=true;
 security.append(verificationStatus,retry);
 
 let settings=null,widget=null,token='',requestId=null,slowNotice,deadline,attempt=0,submitting=false;
-const say=(element,message)=>{element.textContent=message};
+const messages={
+ "Reintentar verificación": [
+  "Tornar a provar sa verificació",
+  "Retry verification"
+ ],
+ "La verificación está tardando más de lo habitual. Puedes volver a intentarlo.": [
+  "Sa verificació tarda més de lo habitual. Ho pots tornar a provar.",
+  "Verification is taking longer than usual. You can try again."
+ ],
+ "Se agotó el tiempo de la verificación. Vuelve a intentarlo.": [
+  "S’ha acabat es temps de verificació. Torna-ho a provar.",
+  "Verification timed out. Please try again."
+ ],
+ "No hemos podido reiniciar la verificación.": [
+  "No hem pogut reiniciar sa verificació.",
+  "We couldn’t restart verification."
+ ],
+ "La suscripción no está disponible temporalmente. Puedes solicitar acceso desde la página principal.": [
+  "Ara mateix no te pots subscriure aquí. Pots demanar accés des de sa pàgina principal.",
+  "Subscriptions are temporarily unavailable here. You can request access from the home page."
+ ],
+ "Los enlaces personales estarán disponibles próximamente.": [
+  "Es enllaços personals estaran disponibles aviat.",
+  "Personal links will be available soon."
+ ],
+ "No hemos podido completar la verificación de seguridad.": [
+  "No hem pogut acabar sa verificació de seguretat.",
+  "We couldn’t complete the security check."
+ ],
+ "No hemos podido cargar la comprobación de seguridad.": [
+  "No hem pogut carregar sa comprovació de seguretat.",
+  "We couldn’t load the security check."
+ ],
+ "Enviando solicitud…": [
+  "Enviant sa sol·licitud…",
+  "Sending your request…"
+ ],
+ "Ya tenemos registrada una solicitud para este correo.": [
+  "Ja tenim registrada una sol·licitud per a aquest correu.",
+  "We already have a request for this email."
+ ],
+ "Solicitud recibida. Revisa tu correo y confirma tu suscripción.": [
+  "Sol·licitud rebuda. Revisa es teu correu i confirma sa subscripció.",
+  "Request received. Check your email and confirm your subscription."
+ ],
+ "La solicitud está pendiente. No es necesario repetirla.": [
+  "Sa sol·licitud està pendent. No fa falta repetir-la.",
+  "Your request is pending. There’s no need to send it again."
+ ],
+ "No hemos podido completar la solicitud. Puedes intentarlo más tarde.": [
+  "No hem pogut completar sa sol·licitud. Ho pots tornar a provar més tard.",
+  "We couldn’t complete your request. Please try again later."
+ ],
+ "No hemos podido confirmar el envío. Comprueba tu correo antes de volver a intentarlo.": [
+  "No hem pogut confirmar s’enviament. Revisa es teu correu abans de tornar-ho a provar.",
+  "We couldn’t confirm submission. Check your email before trying again."
+ ],
+ "Preparando tu enlace…": [
+  "Preparant es teu enllaç…",
+  "Preparing your link…"
+ ],
+ "Te hemos enviado el acceso al panel privado. Revisa también la carpeta de spam.": [
+  "T’hem enviat s’accés privat. Revisa també sa carpeta de correu no desitjat.",
+  "We sent your private access link. Check your spam folder too."
+ ],
+ "Te hemos enviado un correo con tu enlace personal. Revisa también la carpeta de spam.": [
+  "T’hem enviat es teu enllaç personal. Revisa també sa carpeta de correu no desitjat.",
+  "We sent your personal link. Check your spam folder too."
+ ],
+ "No hemos podido enviar el enlace. Inténtalo más tarde.": [
+  "No hem pogut enviar s’enllaç. Torna-ho a provar més tard.",
+  "We couldn’t send the link. Please try again later."
+ ],
+ "No hemos podido confirmar el envío. Comprueba tu correo antes de repetirlo.": [
+  "No hem pogut confirmar s’enviament. Revisa es teu correu abans de repetir-ho.",
+  "We couldn’t confirm delivery. Check your email before trying again."
+ ]
+};
+const say=(element,message)=>{
+ element.dataset.message=message;
+ const lang=document.documentElement.lang;
+ element.textContent=(lang==='ca'?messages[message]?.[0]:lang==='en'?messages[message]?.[1]:null)??message;
+};
+const updateLocale=()=>{
+ for(const element of [verificationStatus,retry,feedback,referralFeedback])if(element.dataset.message)say(element,element.dataset.message);
+ const labels={ca:['Selecciona una opció','Particular','Professional'],es:['Selecciona una opción','Particular','Profesional'],en:['Choose an option','Private individual','Professional']}[document.documentElement.lang];
+ [...form.elements.subscriberType.options].forEach((option,index)=>{option.textContent=labels[index];});
+};
+say(retry,retry.textContent);
+updateLocale();
+addEventListener('cim:locale',updateLocale);
 const sync=()=>{activeButton.disabled=submitting||!token||!activeForm.checkValidity()};
-activeForm.addEventListener('input',sync);
-activeForm.addEventListener('change',sync);
+for(const candidate of [form,referralForm]){
+ candidate.addEventListener('input',sync);
+ candidate.addEventListener('change',sync);
+ candidate.addEventListener('focusin',()=>{
+  if(activeForm===candidate||submitting||referralCode)return;
+  activeButton.disabled=true;
+  activeForm=candidate;
+  activeButton=candidate===form?button:referralButton;
+  security=document.getElementById(candidate===form?'signup-security':'referral-security');
+  security.append(verificationStatus,retry);
+  setup();
+ });
+}
+if(referralCode)form.elements.subscriberType.disabled=true;
 
 function verification(message='',canRetry=false){
  say(verificationStatus,message);
@@ -103,8 +204,9 @@ async function setup(reload=false){
    }),
    loadTurnstile(reload)
   ]);
+  if(current!==attempt)return;
   settings=config;
-  if(!settings.siteKey||(referralCode?(!settings.enabled?.subscribe||!settings.legalVersion):!settings.referralsEnabled)){
+  if(!settings.siteKey||(activeForm===form?(!settings.enabled?.subscribe||!settings.legalVersion):!settings.referralsEnabled)){
    verification(referralCode?'La suscripción no está disponible temporalmente. Puedes solicitar acceso desde la página principal.':'Los enlaces personales estarán disponibles próximamente.');
    return;
   }
@@ -116,8 +218,8 @@ async function setup(reload=false){
    verification('No hemos podido completar la verificación de seguridad.',true);
   };
   watchVerification();
-  widget=turnstile.render('#'+challengeContainer.id,{
-   sitekey:settings.siteKey,action:referralCode?'subscribe':'referral',theme:'light',
+  widget=turnstile.render('#'+security.firstElementChild.id,{
+   sitekey:settings.siteKey,action:activeForm===form?'subscribe':'referral',theme:'light',
    appearance:'interaction-only',
    callback:proof=>{
     if(attempt!==current)return;
@@ -143,16 +245,16 @@ async function setup(reload=false){
 retry.addEventListener('click',()=>{if(!submitting)setup(true)});
 form.addEventListener('submit',async event=>{
  event.preventDefault();
- if(!referralCode||button.disabled||!settings)return;
+ if(activeForm!==form||button.disabled||!settings)return;
  submitting=true;
  sync();
  say(feedback,'Enviando solicitud…');
  const email=form.elements.email.value.trim().toLowerCase();
  const payload={
-  email,consent:form.elements.consent.checked,language:'es',subscriberType:'profesional',
+  email,consent:form.elements.consent.checked,language:document.documentElement.lang,consentSource:'referral-form',subscriberType:referralCode?'profesional':form.elements.subscriberType.value,
   website:form.elements.website.value,legalVersion:settings.legalVersion,token,
   requestId:requestId||crypto.randomUUID(),
-  ...(settings.referralsEnabled?{referralCode}:{})
+  ...(settings.referralsEnabled&&referralCode?{referralCode}:{})
  };
  requestId=payload.requestId;
  try{
@@ -192,10 +294,13 @@ async function dashboard(){
   const personalLink=document.getElementById('personal-link');
   personalLink.href=data.url;
   personalLink.textContent=data.url;
-  document.getElementById('shop-link').href='/cajita/#acceso='+access;
+  const shopLink=document.getElementById('shop-link');
+  const updateShopLink=()=>{shopLink.href='/cajita/?lang='+document.documentElement.lang+'#acceso='+access;};
+  updateShopLink();
+  addEventListener('cim:locale',updateShopLink);
   document.getElementById('personal-whatsapp').href='https://wa.me/?text='+encodeURIComponent('Conoce CIM Studio, un estudio de cerámica artesanal en Mallorca: '+data.url);
   document.getElementById('referral-stats').textContent='Recomendaciones confirmadas: '+data.confirmed+
-   ' · Cupones de 5 € disponibles: '+data.availableCoupons+' · Cupones de 5 € utilizados: '+(data.usedCoupons??0);
+   ' · Cupones disponibles: '+data.availableCoupons+' · Cupones utilizados: '+(data.usedCoupons??0);
   const copy=document.getElementById('copy-link');
   copy.addEventListener('click',async()=>{
    try{await navigator.clipboard.writeText(data.url);copy.textContent='Enlace copiado';}catch{}

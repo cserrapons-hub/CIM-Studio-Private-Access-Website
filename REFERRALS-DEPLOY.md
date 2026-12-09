@@ -4,20 +4,49 @@
 
 | Concepto | Condición confirmada el 25 de noviembre de 2026 |
 | --- | --- |
-| Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 50 € IVA incluido |
-| Cajita desde el 1 de enero de 2027 | 60 € IVA incluido |
+| Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 58 € IVA incluido |
+| Cajita desde el 1 de enero de 2027 | 70 € IVA incluido |
 | Recogida en el taller de Sa Pobla | Gratuita |
-| Envío a Mallorca, resto de Baleares y Península | 15,40 € IVA incluido por cajita (1.540 céntimos) |
+| Envío a Mallorca, resto de Baleares y Península | 10,40 € IVA incluido por cajita (1.040 céntimos) |
 | Otros destinos | Envío excluido a Canarias, Ceuta, Melilla y fuera de España |
-| Cupones | Hasta tres de 5 € por cajita, aplicados al producto antes de sumar el transporte. Siguen siendo válidos en 2027. |
+| Cupones | Hasta tres por cajita. Los nuevos son de 7 € y los ya emitidos conservan su importe, aplicados al producto antes de sumar el transporte. Siguen siendo válidos en 2027. |
 
-Cada alta profesional nueva y confirmada genera un descuento de 5 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 50 € − 15 € + 15,40 € = **50,40 €**.
+Cada alta profesional nueva y confirmada genera un descuento de 7 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 58 € − 21 € + 10,40 € = **47,40 €**.
 
 El servidor calcula el total, rechaza totales desactualizados y valida el destino por país y prefijo postal antes de abrir Checkout. La dirección validada se envía a Stripe en el PaymentIntent, con el transporte como línea separada. Para preparar el envío se usa esa dirección del PaymentIntent. D1 conserva una huella de la dirección vinculada al pedido para los reintentos.
 
-La tarifa se define en `server/cajita-pricing.js`. Recomienda y Cajita leen la oferta publicada por `/api/cajita/checkout`. En lanzamiento el total de recogida es 50 €, 45 €, 40 € o 35 € según los descuentos seleccionados.
+Las sesiones Stripe ya abiertas conservan el importe guardado en D1 hasta que caducan. Aplica la migración `migrations/0013_cajita_commercial_amounts.sql` antes de desplegar código. Conserva los valores históricos de 500 céntimos y no recalcula pedidos anteriores.
+
+La tarifa se define en `server/cajita-pricing.js`. Recomienda y Cajita leen la oferta publicada por `/api/cajita/checkout`. En lanzamiento el total de recogida es 58 €, 51 €, 44 € o 37 € según los descuentos seleccionados.
 
 ## Cloudflare y proveedores
+
+La bienvenida trilingüe de la PR #32 se habilita exclusivamente en el Sandbox
+aislado mediante `REFERRAL_WELCOME_START`, con fecha ISO UTC fijada antes de
+crear las altas de prueba. Mantén ese valor estable mientras haya entregas
+pendientes. La fecha excluye altas anteriores y el mismo registro de entrega
+protege el cupón personal contra reintentos. Los correos de recompensa al
+recomendador siguen su recorrido habitual.
+
+El flujo activo de GetResponse en producción es «CIM Studio | Bienvenida nuevos
+suscriptores», asociado a `cim_studio_newsletter`. Antes de una futura
+publicación, coordina el corte de ese flujo con la activación del envío de
+Resend y verifica la cola de confirmaciones pendientes. Conserva el flujo y
+la plantilla para poder recuperarlos. La lista y el doble opt-in no forman
+parte del corte. La baja incluida en la carta de Resend es una solicitud por
+correo al buzón administrativo. Valida su gestión antes de publicar.
+
+Obtén el `customFieldId` de `idioma` con `GET /v3/custom-fields`. El valor
+verificado es `nZYPYW`; la ruta del editor de GetResponse muestra otro
+identificador que la API de contactos rechazó con HTTP 400 y código 1000.
+El corte de Sandbox conserva el doble opt-in de `cim_studio_referral_test`.
+Un HTTP 202 registra una solicitud y la conciliación espera la aparición del
+contacto confirmado en la lista antes de emitir el cupón personal.
+
+La emisión concede un cupón personal de 7 € y hasta dos recompensas de
+7 € por recomendación. Las recompensas emitidas cuentan para el límite
+aunque ya estén canjeadas. El canje admite hasta tres cupones válidos por
+caja y conserva el valor y estado de los cupones históricos.
 
 1. Usa un proyecto Pages de prueba dedicado con un origen estable `https://<proyecto>.pages.dev` y su propia D1 vinculada como `FORMS_DB`. Conserva las vinculaciones de `cim-studio-editorial-preview` y de producción. En D1 de prueba, aplica el esquema de formularios y newsletter y después `referrals-migration.sql`, que se puede volver a aplicar para añadir la tabla de destinos de envío. Pages usa `sh scripts/build-preview.sh` con salida `public`.
 2. En GetResponse crea la lista de prueba `cim_studio_referral_test`, con doble opt-in para la API y sin campañas comerciales. Guarda su ID como `GETRESPONSE_CAMPAIGN_ID`. En Pages fija `REFERRALS_TEST_MODE=true`, `CONTROLLED_TEST_MODE=true` y el mismo origen exacto en `CONTROLLED_TEST_ORIGIN`, `NEWSLETTER_ORIGIN` y `CAJITA_TEST_ORIGIN`. Guarda `CONTROLLED_TEST_USER` y `CONTROLLED_TEST_PASSWORD` (32 caracteres como mínimo), y `REFERRALS_TEST_EMAILS` con 2 a 10 buzones de prueba separados por comas. Configura los controles habituales de newsletter, un widget Turnstile para ese host y un remitente verificado en Resend. Conserva los ajustes de la lista, Turnstile y formularios de producción.
@@ -42,7 +71,7 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 
 ### Evidencia de la fase final
 
-- Con la tarifa anterior, Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 15,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
+- Con la tarifa anterior, Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 10,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
 - Con la tarifa anterior, a 390 píxeles, el desglose de envío de la cajita mostró 55,40 € sin desplazamiento horizontal. En escritorio se completó el pago en Stripe Sandbox.
 - La regresión local cubre expiración firmada, liberación de la reserva, deduplicación de cupones y recuperación de un fallo parcial de Resend sin repetir el correo aceptado.
 ## Enlace personal y panel privado

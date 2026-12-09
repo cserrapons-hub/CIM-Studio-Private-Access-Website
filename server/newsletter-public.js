@@ -6,7 +6,7 @@ import {recordNewsletterConsent,verifyConsentEvidence} from './getresponse-contr
 import {newsletterPublicReady,newsletterRelease,acceptedNewsletterResponse} from './newsletter-release.js';
 import {prepareNewsletterApi,NEWSLETTER_API_CONTRACT} from './getresponse-api-submission.js';
 import {verifyNewsletter,readGetResponse,NewsletterVerificationError} from './getresponse-newsletter.js';
-import {recordReferralSignup,referralAutomationReady} from './referrals.js';
+import {recordDirectSignup,recordReferralSignup,referralAutomationReady} from './referrals.js';
 import {referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
 const verificationCodes=new Set(['campaign','contacts'].flatMap(prefix=>['request','timeout','network','redirect','http','response','configuration','identity','optin'].map(suffix=>prefix+'_'+suffix)));
@@ -89,6 +89,7 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
     attributed=await recordReferralSignup(env,{email:data.email,referralCode:raw.referralCode,referrerEmail:raw.referrerEmail,requestId:owned});
    }catch{console.error('referral_attribution_storage');}
   }
+  if(!attributed)await recordDirectSignup(env,data.email,owned);
   step('d1_api_delivery','api_delivery_storage');
   await db.prepare("INSERT INTO newsletter_api_deliveries(request_id,contract_version,state,updated_at) VALUES(?,?,'sending',?)").bind(owned,NEWSLETTER_API_CONTRACT,now.toISOString()).run();
   step('getresponse_send','provider_transport');
