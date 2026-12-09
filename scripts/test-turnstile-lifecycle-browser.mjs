@@ -27,8 +27,8 @@ try{
   try{
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('https://cimstudio.es');if(scenario==='config_delayed')await page.locator('[data-open='+(kind==='subscribe'?'subscribe-dialog':kind+'-dialog')+']').first().click();await page.waitForFunction(()=>window.cimFormSettings);
    const dialog=kind==='subscribe'?'subscribe-dialog':kind+'-dialog';
-   if(scenario==='config_delayed')await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+lang+']').click();await page.locator('[data-open='+dialog+']').click();
-   if(scenario==='load_delayed'){await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+(lang==='es'?'en':'es')+']').click();await page.locator('[data-open='+dialog+']').click();}
+   if(scenario==='config_delayed')await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+lang+']').click();await page.locator('[data-open='+dialog+']').first().click();
+   if(scenario==='load_delayed'){await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+(lang==='es'?'en':'es')+']').click();await page.locator('[data-open='+dialog+']').first().click();}
    const form=page.locator('#'+dialog+' form'),button=form.locator('[type=submit]');
    if(scenario==='load_recovery'||scenario==='render_recovery'){
     await page.waitForFunction(id=>document.querySelector('#'+id+' .status').dataset.security==='true',dialog);
@@ -54,7 +54,7 @@ try{
     assert.equal(await form.locator('.status').textContent(),'Keep API result');
    }
    if(scenario==='reopen_language'){
-    await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+(lang==='es'?'en':'es')+']').click();await page.locator('[data-open='+dialog+']').click();await page.waitForFunction(id=>!document.querySelector('#'+id+' [type=submit]').disabled,dialog);
+    await page.locator('#'+dialog+' [data-close]').click();await page.locator('[data-lang='+(lang==='es'?'en':'es')+']').click();await page.locator('[data-open='+dialog+']').first().click();await page.waitForFunction(id=>!document.querySelector('#'+id+' [type=submit]').disabled,dialog);
     await page.setViewportSize({width:width===390?400:1420,height:900});await page.evaluate(()=>{for(let i=0;i<5;i++)window.dispatchEvent(new Event('cim:language'));});await page.waitForFunction(id=>!document.querySelector('#'+id+' [type=submit]').disabled,dialog);assert.equal(await page.evaluate(kind=>[...sim.widgets.values()].filter(w=>w.options.action===kind).length,kind),1,'one live widget per form after concurrent events');
    }
    await button.click();

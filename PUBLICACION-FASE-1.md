@@ -19,3 +19,9 @@ La portada de Sandbox documenta qué imágenes son diseños conceptuales. Las il
 ## Reversión
 
 Conservar la revisión de producción 4619971 como punto de retorno. Si falla la portada o un formulario, restaurar ese despliegue de Pages y comprobar el dominio, las rutas privadas y los formularios. Revertir por separado únicamente las variables que se hayan cambiado. Para GetResponse, conservar un registro de los contactos y segmentos modificados. Antes de revertir un idioma, contrastar el estado actual con la exportación para respetar los cambios hechos por el suscriptor después de publicarse. Mantener las nuevas suscripciones, bajas y pedidos posteriores al respaldo.
+
+## Candidato local verificado
+
+El candidato de Fase 1 se generó aparte en `output/fase1-candidato`, desde el árbol de `4619971`. Conserva las páginas y los módulos comerciales de ese commit. La suscripción trilingüe conserva la atribución histórica que ya existía y omite el alta directa en la campaña nueva. Se comprobaron los hashes de ocho ficheros de compra, recomendación y Stripe frente al commit activo. Pasaron 269 pruebas del candidato, incluida la conservación del consentimiento al aplicar la migración trilingüe en una base simulada. Las migraciones candidatas son `0015_consent_languages.sql` y `careers/0004_consent_languages.sql`. No ejecutar por lote las migraciones comerciales de la rama de Sandbox.
+
+El formulario de muestras superó 60 casos simulados en ca, es y en, con mensajes localizados, validación, Turnstile simulado, incidencias de correo y un único envío por acción. La entrega real y la baja efectiva de la lista comercial siguen pendientes. El entorno privado de registros requiere una sesión distinta y su política de prueba actual solo admite castellano e inglés. La baja de oportunidades profesionales, verificada con simulación, es un flujo independiente de la newsletter.

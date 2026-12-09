@@ -66,6 +66,17 @@ Object.assign(copy.en,{
  careersResponseSpam:'If you cannot find the email, please also check your spam folder.'
 });
 copy.ca={...copy.es,description:'CIM Studio. Il·luminació i objectes de ceràmica artesanal de Mallorca.',languageLabel:'Idioma',preview:'Vista prèvia',careersLink:'VOLS TREBALLAR AMB NOSALTRES?',legal:'Avís legal',privacy:'Privacitat',cookies:'Galetes',subscribeTitle:'Forma part de CiM Studio',subscribeIntro:'Subscriu-te per rebre les novetats de CiM Studio.',subscriberType:'Em subscric com a',subscriberTypeChoose:'Selecciona una opció',subscriberTypePrivate:'Particular',subscriberTypeProfessional:'Professional',email:'Correu electrònic',subscribe:'Subscriu-m’hi',samplesTitle:'Sol·licita mostres',samplesIntro:'Sol·licita mostres dels esmalts que utilitzem en les nostres peces.',name:'Nom',workEmail:'Correu electrònic professional',company:'Empresa o estudi',discipline:'Disciplina',choose:'Selecciona una opció',interior:'Interiorisme',architecture:'Arquitectura',hospitality:'Hoteleria',gastronomy:'Gastronomia i restauració',other:'Altres',shippingLegend:'Dades d’enviament',shippingAddress:'Adreça d’enviament',postalCode:'Codi postal',city:'Població',province:'Província',country:'País',send:'Envia la sol·licitud',careersTitle:'Forma part del nostre equip.',careersDetails:'Si t’agradaria treballar amb nosaltres, deixa’ns el teu correu. Quan tinguem una nova oportunitat a l’estudi, seràs de les primeres persones a saber-ho.',careersEmail:'Correu electrònic',careersConsent:'Accepto rebre comunicacions sobre oportunitats professionals de CIM Studio i he llegit la ',careersPrivacy:'Política de privacitat',careersSubmit:'Vull estar al dia',confirmationClose:'Entesos',confirmationIntro:'Necessitem que confirmis el teu correu electrònic.',confirmationTitle:'Encara no et podem donar accés',genericSubscriptionTitle:'Gràcies pel teu interès en CIM Studio.',genericSubscriptionContact:'Per a qualsevol consulta, pots escriure a ',samplesResponseMissingEmail:'No has rebut el correu? Contacta amb ',samplesResponseContact:'Per a qualsevol consulta, pots escriure a '};
+Object.assign(copy.ca,{
+ samplesResponseTitle:'Només falta un pas',
+ samplesResponseConfirm:'Per poder enviar-te ses mostres, necessitam que confirmis s’adreça que has introduït.',
+ samplesResponseCheck:'Revisa sa teva safata d’entrada i ',
+ samplesResponseReply:'respon es correu que t’hem enviat des de ',
+ samplesResponseThanks:'Gràcies pes teu interès en ses nostres mostres de ceràmica.',
+ samplesResponseInbox:'Revisa sa teva safata d’entrada.',
+ samplesResponseSent:'T’hem enviat un correu amb informació sobre sa teva sol·licitud des de ',
+ samplesResponseAutomatic:'Pots respondre directament es correu que has rebut. Sa teva resposta arribarà a CiM Studio.',
+ samplesResponsePending:'Hem registrat sa teva sol·licitud de mostres, però no podem confirmar que s’hagi enviat es correu de recepció. No fa falta tornar-la a enviar.'
+});
 Object.assign(copy.ca,{contactConsent:'Accepto que CIM Studio contacti amb mi sobre aquesta sol·licitud.',subscribeTitle:'Forma part de CiM Studio',marketingConsent:'Accepto rebre novetats de la col·lecció per correu electrònic.',demo:'Formulari encara no disponible. No s’envien ni es desen dades.'});
 copy.es.subscribeTitle='Forma parte de CiM Studio';
 copy.en.subscribeTitle='Become part of CiM Studio';
