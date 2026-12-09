@@ -13,7 +13,7 @@ test('the Mallorca campaign changes collection and pricing at local midnight', (
     const offer = cajitaOffer(Date.parse(instant));
     assert.equal(offer.price, price, instant);
     assert.equal(offer.pickupWindow, pickupDay && pickupDay + ', de 15:00 a 18:00 h', instant);
-    assert.equal(offer.shipping, 1540);
+    assert.equal(offer.shipping, 1040);
     assert.equal(offer.coupon, 700);
     assert.equal(offer.maxCoupons, 3);
   }

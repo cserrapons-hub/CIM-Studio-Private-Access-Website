@@ -7,11 +7,11 @@
 | Cajita hasta el 31 de diciembre de 2026, hora de Mallorca | 58 € IVA incluido |
 | Cajita desde el 1 de enero de 2027 | 70 € IVA incluido |
 | Recogida en el taller de Sa Pobla | Gratuita |
-| Envío a Mallorca, resto de Baleares y Península | 15,40 € IVA incluido por cajita (1.540 céntimos) |
+| Envío a Mallorca, resto de Baleares y Península | 10,40 € IVA incluido por cajita (1.040 céntimos) |
 | Otros destinos | Envío excluido a Canarias, Ceuta, Melilla y fuera de España |
 | Cupones | Hasta tres por cajita. Los nuevos son de 7 € y los ya emitidos conservan su importe, aplicados al producto antes de sumar el transporte. Siguen siendo válidos en 2027. |
 
-Cada alta profesional nueva y confirmada genera un descuento de 7 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 58 € − 21 € + 15,40 € = **52,40 €**.
+Cada alta profesional nueva y confirmada genera un descuento de 7 € para cada parte. El cliente ve el precio del producto, descuento, subtotal, transporte y total con IVA antes de continuar a Stripe. Por ejemplo, hasta el 31 de diciembre de 2026 una cajita con tres cupones y envío cuesta 58 € − 21 € + 10,40 € = **47,40 €**.
 
 El servidor calcula el total, rechaza totales desactualizados y valida el destino por país y prefijo postal antes de abrir Checkout. La dirección validada se envía a Stripe en el PaymentIntent, con el transporte como línea separada. Para preparar el envío se usa esa dirección del PaymentIntent. D1 conserva una huella de la dirección vinculada al pedido para los reintentos.
 
@@ -71,7 +71,7 @@ El vídeo se incorporará en `recomienda` cuando esté disponible el material de
 
 ### Evidencia de la fase final
 
-- Con la tarifa anterior, Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 15,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
+- Con la tarifa anterior, Stripe Sandbox rechazó la tarjeta de prueba y D1 mantuvo el pedido abierto sin correos. El reintento en la misma sesión liquidó 55,40 € (40 € de producto y 10,40 € de transporte) e inscribió dos aceptaciones. Resend marcó como entregados el aviso a Pedidos y la confirmación al cliente de prueba.
 - Con la tarifa anterior, a 390 píxeles, el desglose de envío de la cajita mostró 55,40 € sin desplazamiento horizontal. En escritorio se completó el pago en Stripe Sandbox.
 - La regresión local cubre expiración firmada, liberación de la reserva, deduplicación de cupones y recuperación de un fallo parcial de Resend sin repetir el correo aceptado.
 ## Enlace personal y panel privado

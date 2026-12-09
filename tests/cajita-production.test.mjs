@@ -94,7 +94,7 @@ test('paid Cajita remains queued through receiver outage and replay, and emails 
  for(const message of [mails[0],mails[2]]){
   assert.match(message.text,/Dirección de envío: Carrer 1 · 07420 Sa Pobla · ES/);
   assert.ok(message.text.includes('Correo electrónico: '+billingEmail));
-  assert.match(message.text,/1 × Caja regalo CIM Studio/);
+  assert.match(message.text,/1 × Set de dos tazas de cortado/);
  }
  assert.doesNotMatch(mails[0].text,/isolated-cim\.example\.test/);
  assert.deepEqual(s.forms.sqlite.prepare('SELECT result FROM cajita_production_attempts ORDER BY attempt').all().map(row=>row.result),

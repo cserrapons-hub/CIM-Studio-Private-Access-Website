@@ -23,9 +23,9 @@ const checkoutTranslations = {
     "Preu vàlid fins al 31 de desembre.",
     "Price valid until 31 December."
   ],
-  "Recogida gratuita en el taller de Sa Pobla. Envío a Mallorca, resto de Baleares y Península por 15,40 € IVA incluido por caja regalo.": [
-    "Recollida gratuïta al taller de Sa Pobla. Enviament a Mallorca, la resta de les Balears i la Península per 15,40 € per capsa, IVA inclòs.",
-    "Collect free from our Sa Pobla studio. Shipping to Mallorca, the other Balearic Islands and mainland Spain costs €15.40 per box, including VAT."
+  "Recogida gratuita en el taller de Sa Pobla. Envío a Mallorca, resto de Baleares y Península por 10,40 € IVA incluido por set.": [
+    "Recollida gratuïta al taller de Sa Pobla. Enviament a Mallorca, la resta de les Balears i la Península per 10,40 € per set, IVA inclòs.",
+    "Collect free from our Sa Pobla studio. Shipping to Mallorca, the other Balearic Islands and mainland Spain costs €10.40 per set, including VAT."
   ],
   "Los cupones se aplican al producto. El envío se suma después del descuento.": [
     "Els cupons s’apliquen al producte. L’enviament se suma després del descompte.",
@@ -83,17 +83,17 @@ const checkoutTranslations = {
     "Quantitat",
     "Quantity"
   ],
-  "1 caja regalo": [
-    "1 capsa regal",
-    "1 gift box"
+  "1 set": [
+    "1 set",
+    "1 set of two cortado cups"
   ],
   "Recogida": [
     "Recollida",
     "Collection"
   ],
-  "Precio de la caja regalo": [
-    "Preu de la capsa regal",
-    "Gift box price"
+  "Precio del set de dos tazas de cortado": [
+    "Preu des set",
+    "Set price"
   ],
   "Descuento en el producto": [
     "Descompte en el producte",
@@ -259,9 +259,9 @@ const checkoutTranslations = {
     "El preu i el transport es mostren amb l’IVA inclòs abans de pagar amb targeta a Stripe. Després del pagament rebràs una confirmació per correu. Et contactarem per coordinar la recollida o informar-te de l’enviament. Llevat que acordem un altre termini, el lliurament es farà en un màxim de 30 dies naturals des de la compra.",
     "The price and shipping include VAT and are shown before you pay by card through Stripe. We’ll email confirmation after payment and contact you to arrange collection or give you shipping information. Unless we agree otherwise, delivery will take place within 30 calendar days of purchase."
   ],
-  "Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a la recepción de la caja regalo. Comunícalo a la dirección de correo indicada con tu nombre, referencia del pedido y una declaración inequívoca. Devuelve la caja regalo al taller en un máximo de 14 días desde que comuniques el desistimiento. Asumes el coste directo de la devolución por desistimiento. Reembolsaremos el pago y, cuando proceda, el coste del envío ordinario mediante el mismo medio de pago. Podemos esperar a recibir el producto o una prueba de su devolución. Conservas tus derechos legales si el producto presenta una falta de conformidad.": [
+  "Si compras como consumidor, puedes desistir en los 14 días naturales siguientes a la recepción del set de dos tazas de cortado. Comunícalo a la dirección de correo indicada con tu nombre, referencia del pedido y una declaración inequívoca. Devuelve el set de dos tazas de cortado al taller en un máximo de 14 días desde que comuniques el desistimiento. Asumes el coste directo de la devolución por desistimiento. Reembolsaremos el pago y, cuando proceda, el coste del envío ordinario mediante el mismo medio de pago. Podemos esperar a recibir el producto o una prueba de su devolución. Conservas tus derechos legales si el producto presenta una falta de conformidad.": [
     "Si compres com a consumidor, pots desistir durant els 14 dies naturals següents a la recepció de la capsa. Comunica-ho al correu indicat amb el teu nom, la referència de la comanda i una declaració inequívoca. Retorna la capsa al taller en un màxim de 14 dies des que comuniquis el desistiment. Assumeixes el cost directe de la devolució per desistiment. Et reemborsarem el pagament i, quan pertoqui, el cost de l’enviament ordinari pel mateix mitjà de pagament. Podem esperar a rebre el producte o una prova de la devolució. Conserves els teus drets legals si el producte presenta una manca de conformitat.",
-    "If you buy as a consumer, you may withdraw within 14 calendar days of receiving the gift box. Email the address above with your name, order reference and a clear statement of withdrawal. Return the box to our studio within 14 days of notifying us. You bear the direct cost of returning it when you withdraw. We will refund your payment and, where applicable, standard delivery costs using the original payment method. We may wait until we receive the product or proof of return. Your statutory rights remain intact if the product does not conform to the contract."
+    "If you buy as a consumer, you may withdraw within 14 calendar days of receiving the set of two cortado cups. Email the address above with your name, order reference and a clear statement of withdrawal. Return the box to our studio within 14 days of notifying us. You bear the direct cost of returning it when you withdraw. We will refund your payment and, where applicable, standard delivery costs using the original payment method. We may wait until we receive the product or proof of return. Your statutory rights remain intact if the product does not conform to the contract."
   ],
   "Privacidad de pedidos y recomendaciones": [
     "Privacitat de comandes i recomanacions",
@@ -293,6 +293,7 @@ function translateCheckout(root) {
  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
  while (walker.nextNode()) {
   const node = walker.currentNode;
+  if(node.parentElement?.closest('[data-copy]')) continue;
   const value = node.nodeValue.trim();
   const original = Object.hasOwn(checkoutTranslations,value) ? value : originals.get(node);
   if (!original) continue;

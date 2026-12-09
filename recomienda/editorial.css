@@ -33,7 +33,9 @@ html:has(.referral-landing) { scroll-behavior: smooth; }
 .referral-landing .confirmation-panel h1 { margin-bottom: 28px; }
 .referral-landing .confirmation-note { margin-top: 30px; padding-top: 20px; }
 #suscripcion > h1, #suscripcion > p { text-align: center; }
-html:not(.referral-invite) #suscripcion,
+.referral-private #suscripcion,
+.referral-invite .direct-subscribe-copy,
+html:not(.referral-invite) #suscripcion > :is(h1,p:not(.direct-subscribe-copy)),
 :is(.referral-invite, .referral-private) .referral-overview { display: none; }
 .referral-landing input[type=email] {
   min-width: 0;
@@ -65,3 +67,11 @@ html:not(.referral-invite) #suscripcion,
   .steps svg { width: 28px; height: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { html:has(.referral-landing) { scroll-behavior: auto; } }
+
+.referral-landing .product h1{font-size:clamp(2.3rem,5vw,4rem)}
+.referral-landing .referral-invitation,.referral-landing #mi-enlace,.referral-landing #suscripcion > .direct-subscribe-copy{text-align:left}
+.referral-invitation p{max-width:65ch}
+.price-grid .final-price s{font-size:.85rem;color:var(--muted)}
+.price-grid .final-price strong{font:normal clamp(1.45rem,4vw,3rem) var(--serif)}
+.referral-landing [hidden]{display:none}
+@media(max-width:360px){.referral-landing .price-grid{grid-template-columns:1fr}.price-grid li+li{border-left:0;border-top:1px solid var(--line)}}

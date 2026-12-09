@@ -108,7 +108,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
    return Response.json(session);
   }
   assert.equal(url,'https://api.stripe.com/v1/checkout/sessions');
-  assert.equal(options.body.get('line_items[0][price_data][product_data][name]'),'Caja regalo CIM Studio · dos tazas artesanales');
+  assert.equal(options.body.get('line_items[0][price_data][product_data][name]'),'Set de dos tazas de cortado');
   assert.equal(options.headers['Stripe-Version'],'2026-11-18.endive');
   assert.equal(options.body.get('allowed_payment_method_types[0]'),'card');
   assert.equal(options.body.has('payment_method_types[0]'),false);
@@ -161,7 +161,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  const referralCode=rows('referral_owners')[0].code;
  const personalUrl=origin+'/recomienda/?r='+referralCode;
  assert.deepEqual(mail[0],{from:env.MAIL_FROM,to:[owner],subject:'Tu enlace personal para recomendar CIM Studio',text:
-  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de 7 € en la compra de la caja de regalo.'});
+  'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+personalUrl+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de 7 € en la compra del set de dos tazas de cortado.'});
  assert.equal(rows('referral_access').length,0);
  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{email:owner,token:token('referral'),purpose:'dashboard'}),env)).status,202);
  const access=mail[1].text.match(/#acceso=([a-f0-9]{48})/)[1];
@@ -212,7 +212,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
    ?'¿Quieres conseguir más descuentos?\n\nObtén tu propio enlace personal y recomienda CIM Studio a otros profesionales del sector.\n\nObtener mi enlace personal: '+expectedLinks[2]
    :'Puedes conseguir hasta dos cupones de 7 € recomendando CIM Studio a otros profesionales.';
   assert.equal(message.text,'Ya tienes 7 € de descuento acumulados en esta dirección de correo electrónico.\n\nAhora puedes:\n\n- Consultar mis descuentos: '+
-   panelUrl.href+'\n- Comprar la caja regalo: '+shopUrl.href+'\n\n'+next+'\n\nGracias por formar parte,\n\nUn abrazo,\n\nMagda y Cati');
+   panelUrl.href+'\n- Comprar el set de dos tazas de cortado: '+shopUrl.href+'\n\n'+next+'\n\nGracias por formar parte,\n\nUn abrazo,\n\nMagda y Cati');
   const balance=await (await dashboard(credential)).json();
   assert.equal(balance.availableCoupons,1);
   assert.equal(balance.usedCoupons,0);
@@ -233,7 +233,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await (await dashboard()).json()).availableCoupons,2);
 
  const {price,shipping}=await (await handleCajita(new Request(shop+'/api/cajita/checkout'),env)).json();
- assert.equal(shipping,1540);
+ assert.equal(shipping,1040);
  const address={country:'ES',postal_code:'07420',name:'CIM Test',city:'Sa Pobla',line1:'Carrer de prova 1'};
  const start=(id,count=2,envOverride=env,delivery='pickup',extras={})=>handleCajita(post(shop,'/api/cajita/checkout',{
   id,count,delivery,access,total:price-700*count+(delivery==='shipping'?shipping:0),
@@ -271,10 +271,10 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal((await (await dashboard()).json()).availableCoupons,2);
  const second=crypto.randomUUID();
  assert.equal((await start(second,2,env,'shipping')).status,200);
- assert.equal(sessions.get(second).amount_total,price-1400+1540);
+ assert.equal(sessions.get(second).amount_total,price-1400+1040);
  const stripeShipping=stripeCalls.at(-1);
  assert.equal(stripeShipping.get('line_items[0][price_data][unit_amount]'),String(price-1400));
- assert.equal(stripeShipping.get('line_items[1][price_data][unit_amount]'),'1540');
+ assert.equal(stripeShipping.get('line_items[1][price_data][unit_amount]'),'1040');
  assert.equal(stripeShipping.get('payment_intent_data[shipping][address][postal_code]'),'07420');
  assert.equal(stripeShipping.get('payment_intent_data[shipping][address][country]'),'ES');
  assert.equal(stripeShipping.has('shipping_address_collection[allowed_countries][0]'),false);
@@ -289,7 +289,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  if(preview){
   assert.equal(rows('cajita_order_mail').length,2);
   assert.deepEqual(mail.slice(-2).map(message=>message.to),[['pedidos@cimstudio.es'],[referred]]);
-  assert.match(mail.at(-1).text,/Transporte: 15,40/);
+  assert.match(mail.at(-1).text,/Transporte: 10,40/);
  }
  assert.equal(rows('referral_coupons').filter(coupon=>coupon.redeemed_at).length,2);
  assert.equal((await (await dashboard()).json()).availableCoupons,0);
@@ -398,7 +398,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  for(const quantity of [2,3]){
   s.forms.sqlite.exec('DELETE FROM form_rate_limits');
   const id=crypto.randomUUID(),count=quantity===2?0:1;
-  const total=quantity*(price+1540)-count*700;
+  const total=quantity*(price+1040)-count*700;
   const response=await start(id,count,env,'shipping',{quantity,total});
   assert.equal(response.status,200);
   assert.equal(sessions.get(id).amount_total,total);
@@ -424,7 +424,7 @@ test('Shipping eligibility accepts other Balearic islands and mainland provinces
  for(const [postal_code,city] of [['07701','Maó'],['07800','Eivissa'],['28001','Madrid'],['50001','Zaragoza']]){
   const response=await handleCajita(new Request(origin+'/api/cajita/checkout',{
    method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},
-   body:JSON.stringify({id:crypto.randomUUID(),count:0,total:cajitaPrice()+1540,delivery:'shipping',
+   body:JSON.stringify({id:crypto.randomUUID(),count:0,total:cajitaPrice()+1040,delivery:'shipping',
     shipTo:{country:'ES',postal_code,city,name:'CIM Test',line1:'Calle de prueba 1'}}),
   }),s.env);
   assert.equal(response.status,200);

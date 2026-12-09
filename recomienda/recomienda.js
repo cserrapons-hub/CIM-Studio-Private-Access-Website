@@ -6,10 +6,9 @@ if(access){params.delete('acceso');history.replaceState(null,'',location.pathnam
 addEventListener('hashchange',()=>{
  if(/^[a-f0-9]{48}$/.test(new URLSearchParams(location.hash.slice(1)).get('acceso')||''))location.reload();
 });
-const activeForm=referralCode?form:referralForm;
-const activeButton=referralCode?button:referralButton;
-const security=document.getElementById(referralCode?'signup-security':'referral-security');
-const challengeContainer=security.firstElementChild;
+let activeForm=referralCode?form:referralForm;
+let activeButton=referralCode?button:referralButton;
+let security=document.getElementById(referralCode?'signup-security':'referral-security');
 const verificationStatus=document.createElement('p');
 verificationStatus.className='cim-small cim-secondary';
 verificationStatus.setAttribute('role','status');
@@ -24,8 +23,20 @@ security.append(verificationStatus,retry);
 let settings=null,widget=null,token='',requestId=null,slowNotice,deadline,attempt=0,submitting=false;
 const say=(element,message)=>{element.textContent=message};
 const sync=()=>{activeButton.disabled=submitting||!token||!activeForm.checkValidity()};
-activeForm.addEventListener('input',sync);
-activeForm.addEventListener('change',sync);
+for(const candidate of [form,referralForm]){
+ candidate.addEventListener('input',sync);
+ candidate.addEventListener('change',sync);
+ candidate.addEventListener('focusin',()=>{
+  if(activeForm===candidate||submitting||referralCode)return;
+  activeButton.disabled=true;
+  activeForm=candidate;
+  activeButton=candidate===form?button:referralButton;
+  security=document.getElementById(candidate===form?'signup-security':'referral-security');
+  security.append(verificationStatus,retry);
+  setup();
+ });
+}
+if(referralCode)form.elements.subscriberType.disabled=true;
 
 function verification(message='',canRetry=false){
  say(verificationStatus,message);
@@ -103,8 +114,9 @@ async function setup(reload=false){
    }),
    loadTurnstile(reload)
   ]);
+  if(current!==attempt)return;
   settings=config;
-  if(!settings.siteKey||(referralCode?(!settings.enabled?.subscribe||!settings.legalVersion):!settings.referralsEnabled)){
+  if(!settings.siteKey||(activeForm===form?(!settings.enabled?.subscribe||!settings.legalVersion):!settings.referralsEnabled)){
    verification(referralCode?'La suscripción no está disponible temporalmente. Puedes solicitar acceso desde la página principal.':'Los enlaces personales estarán disponibles próximamente.');
    return;
   }
@@ -116,8 +128,8 @@ async function setup(reload=false){
    verification('No hemos podido completar la verificación de seguridad.',true);
   };
   watchVerification();
-  widget=turnstile.render('#'+challengeContainer.id,{
-   sitekey:settings.siteKey,action:referralCode?'subscribe':'referral',theme:'light',
+  widget=turnstile.render('#'+security.firstElementChild.id,{
+   sitekey:settings.siteKey,action:activeForm===form?'subscribe':'referral',theme:'light',
    appearance:'interaction-only',
    callback:proof=>{
     if(attempt!==current)return;
@@ -143,16 +155,16 @@ async function setup(reload=false){
 retry.addEventListener('click',()=>{if(!submitting)setup(true)});
 form.addEventListener('submit',async event=>{
  event.preventDefault();
- if(!referralCode||button.disabled||!settings)return;
+ if(activeForm!==form||button.disabled||!settings)return;
  submitting=true;
  sync();
  say(feedback,'Enviando solicitud…');
  const email=form.elements.email.value.trim().toLowerCase();
  const payload={
-  email,consent:form.elements.consent.checked,language:document.documentElement.lang,consentSource:'referral-form',subscriberType:'profesional',
+  email,consent:form.elements.consent.checked,language:document.documentElement.lang,consentSource:'referral-form',subscriberType:referralCode?'profesional':form.elements.subscriberType.value,
   website:form.elements.website.value,legalVersion:settings.legalVersion,token,
   requestId:requestId||crypto.randomUUID(),
-  ...(settings.referralsEnabled?{referralCode}:{})
+  ...(settings.referralsEnabled&&referralCode?{referralCode}:{})
  };
  requestId=payload.requestId;
  try{
@@ -192,7 +204,10 @@ async function dashboard(){
   const personalLink=document.getElementById('personal-link');
   personalLink.href=data.url;
   personalLink.textContent=data.url;
-  document.getElementById('shop-link').href='/cajita/#acceso='+access;
+  const shopLink=document.getElementById('shop-link');
+  const updateShopLink=()=>{shopLink.href='/cajita/?lang='+document.documentElement.lang+'#acceso='+access;};
+  updateShopLink();
+  addEventListener('cim:locale',updateShopLink);
   document.getElementById('personal-whatsapp').href='https://wa.me/?text='+encodeURIComponent('Conoce CIM Studio, un estudio de cerámica artesanal en Mallorca: '+data.url);
   document.getElementById('referral-stats').textContent='Recomendaciones confirmadas: '+data.confirmed+
    ' · Cupones disponibles: '+data.availableCoupons+' · Cupones utilizados: '+(data.usedCoupons??0);

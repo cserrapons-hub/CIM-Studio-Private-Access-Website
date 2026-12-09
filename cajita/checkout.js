@@ -18,7 +18,12 @@ const endpoint='/api/cajita/checkout';
 async function setup(){
  const response=await fetch(endpoint),offer=await response.json();
  if(!response.ok)throw Error();
- document.querySelector('#price').textContent=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(offer.price/100);
+ const updatePrice=()=>{
+  const lang=document.documentElement.lang;
+  document.querySelector('#price').textContent=lang==='en'?'€'+offer.price/100:offer.price/100+' €';
+ };
+ updatePrice();
+ addEventListener('cim:locale',updatePrice);
  document.querySelector('#price-tax').hidden=false;
  document.querySelector('#price-launch').hidden=!offer.launch;
  if(!offer.available){status.textContent='La compra aún no está disponible.';return;}
@@ -129,4 +134,4 @@ async function setup(){
  refresh();
  form.hidden=false;
 }
-setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de la caja regalo.';});
+setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de el set de dos tazas de cortado.';});

@@ -1,4 +1,4 @@
-import {orderDiscount} from './cajita-pricing.js';
+import {orderDiscount,cajitaProductName} from './cajita-pricing.js';
 import {referralTest} from './referral-environment.js';
 import {referralOwnerEmail} from './referrals.js';
 
@@ -27,7 +27,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
   buyer.phone?.trim()&&`Teléfono: ${buyer.phone.trim()}`,
   buyer.tax_ids?.[0]?.value&&`NIF: ${buyer.tax_ids[0].value}`,
   billing&&billing!==deliveryAddress&&`Dirección de facturación: ${billing}`,
-  `Producto: ${order.quantity??1} × Caja regalo CIM Studio · dos tazas — ${money(order.subtotal+discount)}`,
+  `Producto: ${order.quantity??1} × ${cajitaProductName(order.language)} — ${money(order.subtotal+discount)}`,
   `Descuento (${order.coupon_count} ${order.coupon_count===1?'cupón':'cupones'}): ${money(discount)}`,
   `Transporte: ${money(order.shipping)}`,
   `Total pagado (IVA incluido): ${money(total)}`,
@@ -37,7 +37,7 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
  ].filter(Boolean).join('\n');
  const prefix=preview?'[Sandbox] ':'';
  const notifications=[
-  ['studio',ordersMailbox,orderUrl?'Nuevo pedido web — Caja regalo — '+order.id:'Nuevo pedido pagado de CIM Studio',orderUrl?`${summary}\n\nPedido en CIM Production: ${orderUrl}`:`${summary}\n\nSesión de Stripe: ${session.id}`],
+  ['studio',ordersMailbox,orderUrl?`Nuevo pedido web — ${cajitaProductName('es')} — ${order.id}`:'Nuevo pedido pagado de CIM Studio',orderUrl?`${summary}\n\nPedido en CIM Production: ${orderUrl}`:`${summary}\n\nSesión de Stripe: ${session.id}`],
   ['customer',customer,'Confirmación de compra de CIM Studio',`Gracias por tu compra.\n\n${summary}\n\nPara consultar tu pedido, coordinar la recogida o solicitar una devolución, escribe a ${ordersMailbox} indicando su referencia.\nCondiciones de compra y privacidad: ${order.origin}/cajita/#condiciones`],
  ];
  const db=env.FORMS_DB;

@@ -32,3 +32,8 @@
  .cajita-buy{grid-row:1;margin-bottom:24px}
  .site-header img{width:106px}
 }
+
+.cajita-buy h1{font-size:clamp(2rem,4vw,3rem)}
+.cajita-story .story-gap:not(:first-child){margin-top:clamp(2.5rem,5vw,4.5rem)}
+.story-pair figcaption{font-style:italic}
+.cajita-price strong{font-weight:500}

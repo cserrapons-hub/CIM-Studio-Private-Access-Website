@@ -2,7 +2,7 @@ import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
 import {drainCajitaOrders,enqueueCajitaOrder,productionSyncEnabled,sendCajitaCustomerConfirmation} from './cajita-production.js';
-import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_COUPONS} from './cajita-pricing.js';
+import {cajitaOffer,SHIPPING_CENTS,COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_COUPONS,cajitaProductName} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 export {cajitaPrice} from './cajita-pricing.js';
 
@@ -87,7 +87,7 @@ export async function handleCajita(request,env){
    'phone_number_collection[enabled]':destination?'true':'false','allowed_payment_method_types[0]':'card','adaptive_pricing[enabled]':'false',
    'line_items[0][price_data][currency]':'eur',
    'line_items[0][price_data][unit_amount]':String(Math.floor(order.subtotal/quantity)),
-   'line_items[0][price_data][product_data][name]':{ca:'Capsa regal CIM Studio · dues tasses artesanals',es:'Caja regalo CIM Studio · dos tazas artesanales',en:'CIM Studio gift box · two handmade cups'}[order.language],
+   'line_items[0][price_data][product_data][name]':cajitaProductName(order.language),
    'line_items[0][quantity]':String(quantity-order.subtotal%quantity),'metadata[order_id]':id, 'metadata[delivery]':delivery,
    'payment_intent_data[metadata][order_id]':id,'payment_intent_data[metadata][delivery]':delivery,
    'payment_intent_data[metadata][coupon_count]':String(count),
