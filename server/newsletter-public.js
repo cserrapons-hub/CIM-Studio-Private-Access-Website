@@ -11,11 +11,16 @@ import {referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
 const verificationCodes=new Set(['campaign','contacts'].flatMap(prefix=>['request','timeout','network','redirect','http','response','configuration','identity','optin'].map(suffix=>prefix+'_'+suffix)));
 const rejectionCodes=new Set(['method','origin','invalid','consent','challenge','subscriber_type','rate','conflict','pending']);
-function publicPolicy(){return {approved:legalReady(),version:legal.version,es:{consent:consent.es.subscribe},en:{consent:consent.en.subscribe}};}
+const referralConsent = {
+ ca:'Accept rebre novetats de sa col·lecció per correu electrònic i he llegit sa política de privacitat (apartat «Privacitat» de sa pàgina principal).',
+ es:'Acepto recibir novedades de la colección por email y he leído la política de privacidad (apartado «Privacidad» de la página principal).',
+ en:'I agree to receive collection news by email and have read the privacy policy (under Privacy on the home page).'
+};
+function publicPolicy(){return {approved:legalReady(),version:legal.version,ca:{consent:consent.ca.subscribe},es:{consent:consent.es.subscribe},en:{consent:consent.en.subscribe}};}
 export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=publicPolicy(),profile=newsletterRelease,now=new Date(),logger=entry=>console.error(JSON.stringify(entry))}={}){
  // This correlation ID is generated here, never copied from visitor input or D1.
  const diagnosticId=crypto.randomUUID();
- let owned=null,stage='configuration',code='configuration_unavailable',providerStatus=null;
+ let owned=null,stage='configuration',code='configuration_unavailable',providerStatus=null,providerCode=null,providerField=null,preview=null;
  const step=(name,errorCode,status=null)=>{stage=name;code=errorCode;providerStatus=status;};
  const report=error=>{
   let safeCode=error instanceof Rejection&&rejectionCodes.has(error.code)?error.code:code;
@@ -31,7 +36,8 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   const url=new URL(request.url);
   if(url.origin!==env.NEWSLETTER_ORIGIN||request.headers.get('Origin')!==url.origin||request.headers.get('Sec-Fetch-Site')==='cross-site')throw new Rejection('origin',403);
   const raw=await readJson(request),data=validate(raw,'subscribe');data.subscriberType=subscriberType(raw.subscriberType);if(raw.legalVersion!==policy.version)throw new Rejection('consent');
-  const preview=referralTest(env),campaign=env.GETRESPONSE_CAMPAIGN_ID;
+  preview=referralTest(env);
+  const campaign=env.GETRESPONSE_CAMPAIGN_ID;
   if(preview&&!preview.emails.has(data.email))throw new Rejection('invalid',403);
   step('d1_rate_limits','rate_limit_storage');
   const db=env.FORMS_DB,ip=request.headers.get('CF-Connecting-IP');code='client_ip_missing';if(!ip)throw new Rejection('unavailable',503);
@@ -63,7 +69,7 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
    throw new Rejection('pending',409);
   }
   step('getresponse_prepare','request_configuration');
-  const prepared=prepareNewsletterApi(env,data.email,data.subscriberType,{startTimeout:false});
+  const prepared=prepareNewsletterApi(env,data.email,data.subscriberType,data.language,{startTimeout:false});
   step('getresponse_campaign','campaign_verification');
   await verifyNewsletter(env.GETRESPONSE_API_KEY,campaign,fetcher,preview?.campaignName);
   step('getresponse_contacts','contacts_verification');
@@ -71,7 +77,9 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   if(!Array.isArray(contacts)||contacts.length>=100||contacts.some(c=>!c||typeof c.email!=='string'||!c.campaign?.campaignId))throw new Rejection('unavailable',503);
   if(contacts.some(c=>c.email.trim().toLowerCase()===data.email&&c.campaign.campaignId===campaign))throw new Rejection('pending',409);
   step('consent_persistence','consent_storage');
-  await recordNewsletterConsent(env,{...data,requestId:raw.requestId,legalVersion:raw.legalVersion},now,policy);
+  const evidencePolicy = raw.consentSource==='referral-form' && policy[data.language]?.consent
+   ? {...policy,[data.language]:{...policy[data.language],consent:referralConsent[data.language]}} : policy;
+  await recordNewsletterConsent(env,{...data,requestId:raw.requestId,legalVersion:raw.legalVersion},now,evidencePolicy);
   step('d1_delivery_claim','delivery_claim_storage');
   const claim=await db.prepare("INSERT OR IGNORE INTO newsletter_html_deliveries(request_id,subject_hash,state,started_at,updated_at,lease_until) VALUES(?,?,'sending',?,?,?) RETURNING request_id").bind(raw.requestId,subject,now.toISOString(),now.toISOString(),Math.floor(now.getTime()/1000)+30).first();
   if(!claim)throw new Rejection('pending',409);owned=raw.requestId;
@@ -87,7 +95,16 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   const response=await fetcher(prepared.url,{...prepared.options,signal:AbortSignal.timeout(12000)});
   code='provider_response';providerStatus=response.status;
   const accepted=acceptedNewsletterResponse(response,profile),status=response.status;
-  try{await response.body?.cancel();}catch{}
+  try{
+   if(preview&&status===400){
+    const error=await response.json();
+    if(Number.isInteger(error.code)&&error.code>=1000&&error.code<=1099)providerCode=error.code;
+    const invalidIds=(Array.isArray(error.context)?error.context:[])
+     .flatMap(item=>typeof item==='string'?[...item.matchAll(/\bID:\s*([a-zA-Z0-9_-]+)\b/g)].map(match=>match[1]):[]);
+    providerField=Object.entries({language:env.GR_LANGUAGE_FIELD_ID,subscriberType:env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID,consent:'njH9fM'})
+     .find(([,id])=>invalidIds.includes(id))?.[0]??null;
+   }else await response.body?.cancel();
+  }catch{}
   step('d1_delivery_result','delivery_result_storage',status);
   await db.prepare('UPDATE newsletter_html_deliveries SET state=?,provider_http_status=?,updated_at=? WHERE request_id=?').bind([400,401,403,404,405,413,415,422,429].includes(status)?'rejected':status>=500?'unknown':'unverified',status,new Date().toISOString(),owned).run();
   await db.prepare('UPDATE newsletter_api_deliveries SET state=?,provider_http_status=?,updated_at=? WHERE request_id=?').bind([400,401,403,404,405,413,415,422,429].includes(status)?'rejected':accepted?'accepted':'unknown',status,new Date().toISOString(),owned).run();
@@ -103,6 +120,6 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
  }catch(error){
   report(error);
   if(owned&&!(error instanceof Rejection)){try{await env.FORMS_DB.prepare("UPDATE newsletter_html_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();await env.FORMS_DB.prepare("UPDATE newsletter_api_deliveries SET state='unknown' WHERE request_id=?").bind(owned).run();}catch{}}
-  return json({error:error instanceof Rejection?error.code:owned?'pending':'unavailable'},error instanceof Rejection?error.status:owned?409:503);
+  return json({error:error instanceof Rejection?error.code:owned?'pending':'unavailable',...(providerCode?{providerCode,providerField}:{})},error instanceof Rejection?error.status:owned?409:503);
  }
 }

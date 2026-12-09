@@ -16,6 +16,6 @@ test('editorial assets are content-versioned and copied without transforming the
 test('editorial navigation never submits requests or changes stored subscription state',()=>{
  const js=readFileSync('editorial-effects.js','utf8');
  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|submit\(/.test(js));
- assert.ok(js.includes("addEventListener('cim:language',labels)"));
- assert.ok(js.includes("prefers-reduced-motion: reduce"));
+ assert.match(js,/section\.focus/);assert.match(js,/section\.scrollIntoView/);
+ assert.ok(js.includes("prefers-reduced-motion:reduce"));
 });

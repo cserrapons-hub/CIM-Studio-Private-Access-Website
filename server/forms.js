@@ -9,7 +9,7 @@ function text(value, max, min=1) { if(typeof value!=='string') throw new Rejecti
 export function validate(data, kind) {
   const email=text(data.email,254).toLowerCase();
   if(!/^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/.test(email)) throw new Rejection('invalid');
-  if(data.consent!==true || !['es','en'].includes(data.language)) throw new Rejection('consent');
+  if(data.consent!==true || !['ca','es','en'].includes(data.language)) throw new Rejection('consent');
   if(data.website) throw new Rejection('invalid');
   if(typeof data.token!=='string' || !data.token || data.token.length>2048) throw new Rejection('challenge');
   if(typeof data.requestId!=='string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.requestId)) throw new Rejection('invalid');

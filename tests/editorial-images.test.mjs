@@ -39,7 +39,7 @@ test('the same processed sources are retained with the explicitly requested deco
  const html=readFileSync('public/index.html','utf8'),css=readFileSync('public/editorial.css','utf8');
  const sources=[...html.matchAll(/<img src="assets\/(editorial-[^"]+)"/g)].map(m=>m[1]).filter(name=>!name.startsWith('editorial-v2/'));
  assert.deepEqual(sources,[]);
- assert.equal((html.match(/class="photograph photograph-[^"]*compact-photo/g)||[]).length,8);
+ assert.equal((html.match(/class="studio-project"/g)||[]).length,8);
  for(const piece of ['Tramuntana','Binari','Fil','Fita','Cova','Arrel','Racó','Talaia'])assert.ok(html.includes('data-piece="'+piece+'"'));
  assert.ok(!/<picture|\bsrcset=/.test(html));
  const photoRule=css.match(/\.photograph img\{([^}]+)\}/)?.[1];assert.ok(photoRule);

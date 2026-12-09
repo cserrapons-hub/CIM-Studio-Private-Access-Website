@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 # Publish only explicitly selected static files. Never copy the checkout wholesale.
-mkdir -p public
-cp index.html styles.css cim-editorial.css script.js integrations.js _headers public/
+mkdir -p public/assets
+cp studio.css studio-language.js index.html styles.css cim-editorial.css script.js integrations.js _headers public/
+cp assets/taller-entre-olivos.jpg public/assets/
 cp assets/favicon.png assets/apple-touch-icon.png public/
 cp "LOGO PNG.png" "public/LOGO PNG.png"
 mkdir -p public/assets/fonts

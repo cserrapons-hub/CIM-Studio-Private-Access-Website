@@ -4,6 +4,7 @@ import {referralTest} from './referral-environment.js';
 import {referralTurnstileTest} from './referral-turnstile.js';
 import legal from '../legal/content.js';
 export const consent = {
+  ca: {careers:'Accepto rebre comunicacions sobre oportunitats professionals de CIM Studio i he llegit la Política de privacitat.', subscribe:'Accepto rebre novetats de la col·lecció per correu electrònic.', samples:'Accepto que CIM Studio contacti amb mi sobre aquesta sol·licitud.'},
   es: { careers:'Acepto recibir comunicaciones sobre oportunidades profesionales de CIM Studio y he leído la Política de Privacidad.', subscribe: 'Acepto recibir novedades de la colección por email.', samples: 'Acepto que CIM Studio contacte conmigo sobre esta solicitud.' },
   en: { careers:'I agree to receive updates about career opportunities at CIM Studio and have read the Privacy Policy.', subscribe: 'I agree to receive collection news by email.', samples: 'I agree to be contacted by CIM Studio about this request.' }
 };
