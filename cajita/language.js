@@ -305,5 +305,10 @@ function translateCheckout(root) {
   if (translated !== value) node.nodeValue = node.nodeValue.replace(value,translated);
  }
 }
-translateCheckout(document);
-window.addEventListener('cim:locale',()=>translateCheckout(document));
+function updateCheckoutLanguage() {
+ translateCheckout(document);
+ const title = document.querySelector('#cajita-title [lang="'+document.documentElement.lang+'"]');
+ if(title) document.title = title.textContent+' · CiM Studio';
+}
+updateCheckoutLanguage();
+window.addEventListener('cim:locale',updateCheckoutLanguage);

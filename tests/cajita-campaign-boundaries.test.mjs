@@ -18,3 +18,13 @@ test('the Mallorca campaign changes collection and pricing at local midnight', (
     assert.equal(offer.maxCoupons, 3);
   }
 });
+
+test('shipping scales per set and the three referral prices follow the Mallorca cutoff', () => {
+  const december = cajitaOffer(Date.parse('2026-12-31T22:59:59Z'));
+  const january = cajitaOffer(Date.parse('2026-12-31T23:00:00Z'));
+  assert.deepEqual([1, 2, 3].map(quantity => quantity * (december.price + december.shipping)), [6840, 13680, 20520]);
+  assert.deepEqual([1, 2, 3].map(count => december.price - count * december.coupon), [5100, 4400, 3700]);
+  assert.deepEqual([1, 2, 3].map(count => january.price - count * january.coupon), [6300, 5600, 4900]);
+  assert.equal(december.launch, true);
+  assert.equal(january.launch, false);
+});
