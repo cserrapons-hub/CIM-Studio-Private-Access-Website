@@ -57,8 +57,13 @@ async function setup(){
   const selection=data(),{price,discount,shipping,subtotal,total,pickupWindow}=summary(selection);
   addressFields.disabled=addressFields.hidden=selection.delivery!=='shipping';
   const pickup=document.querySelector('#pickup-summary');
-  document.querySelector('#pickup-label').hidden=pickup.hidden=!pickupWindow;
-  pickup.textContent=pickupWindow||'';
+  document.querySelector('#pickup-label').hidden=pickup.hidden=selection.delivery!=='pickup';
+  const notice={
+   ca:'Et confirmarem la data de recollida per correu electrònic.',
+   es:'Te confirmaremos la fecha de recogida por correo electrónico.',
+   en:'We’ll confirm your pickup date by email.',
+  };
+  pickup.textContent=pickupWindow||(notice[document.documentElement.lang]||notice.es);
   document.querySelector('#quantity-summary').textContent=String(selection.quantity);
   document.querySelector('#product-price').textContent=money(price);
   document.querySelector('#discount').textContent=(discount?'−':'')+money(discount);
@@ -132,6 +137,7 @@ async function setup(){
   finally{button.disabled=false;}
  });
  refresh();
+ addEventListener('cim:locale',refresh);
  form.hidden=false;
 }
 setup().catch(()=>{status.textContent='No hemos podido consultar la disponibilidad de el set de dos tazas de cortado.';});

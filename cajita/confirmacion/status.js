@@ -17,8 +17,9 @@ async function verify(){
     status.hidden=true;
     document.querySelector('#purchase-reference').textContent=reference;
     const pickup=document.querySelector('#purchase-pickup');
-    if(result.pickupWindow){
-     pickup.textContent='Recogida en el taller de Sa Pobla: '+result.pickupWindow;
+    if(Object.hasOwn(result,'pickupWindow')){
+     pickup.textContent=result.pickupWindow?'Recogida en el taller de Sa Pobla: '+result.pickupWindow:
+      'Te confirmaremos la fecha de recogida por correo electrónico.';
      pickup.hidden=false;
     }
     document.querySelector('#purchase-confirmed').hidden=false;

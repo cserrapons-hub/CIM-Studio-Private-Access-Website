@@ -142,7 +142,7 @@ test('confirmation status trusts only the stored order on the matching origin',a
  s.forms.sqlite.prepare("UPDATE cajita_orders SET state='paid' WHERE id=?").run(id);
  const paid=await request(origin,headers);
  assert.equal(paid.headers.get('Cache-Control'),'no-store');
- assert.deepEqual(await paid.json(),{state:'paid',reference:id});
+ assert.deepEqual(await paid.json(),{state:'paid',reference:id,pickupWindow:null});
 });
 
 test('live reconciliation cannot dispatch Sandbox orders and checkout stays closed without explicit live flags',async t=>{
