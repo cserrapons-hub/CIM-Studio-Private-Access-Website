@@ -10,11 +10,15 @@ export async function enqueueCajitaRefund(env,event,origin){
  if(!productionSyncEnabled(env,origin)||event.livemode!==(origin===ORIGIN))return true;
  const refund=event.data?.object;
  if(!refundId.test(refund?.id||'')||!paymentId.test(refund.payment_intent||'')||
-    (refund.livemode!==undefined&&refund.livemode!==event.livemode))return true;
- await env.FORMS_DB.prepare(`INSERT INTO cajita_refunds(refund_id,stripe_payment,origin,live)
-  VALUES(?,?,?,?) ON CONFLICT(refund_id) DO UPDATE SET next_attempt=0
-  WHERE delivered_at IS NULL AND stripe_payment=excluded.stripe_payment AND origin=excluded.origin AND live=excluded.live`)
-  .bind(refund.id,refund.payment_intent,origin,Number(event.livemode)).run();
+    (refund.livemode!==undefined&&refund.livemode!==event.livemode)||refund.status!=='succeeded'||
+    refund.currency!=='eur'||!Number.isSafeInteger(refund.amount)||refund.amount<=0||
+    !Number.isSafeInteger(refund.created)||refund.created<=0)return true;
+ await env.FORMS_DB.prepare(`INSERT INTO cajita_refunds(refund_id,stripe_payment,origin,live,amount,refunded_at)
+  VALUES(?,?,?,?,?,?) ON CONFLICT(refund_id) DO UPDATE SET
+   next_attempt=0,amount=excluded.amount,refunded_at=excluded.refunded_at
+  WHERE delivered_at IS NULL AND stripe_payment=excluded.stripe_payment AND origin=excluded.origin AND live=excluded.live
+   AND (amount IS NULL OR (amount=excluded.amount AND refunded_at=excluded.refunded_at))`)
+  .bind(refund.id,refund.payment_intent,origin,Number(event.livemode),refund.amount,refund.created).run();
  return true;
 }
 
@@ -23,7 +27,7 @@ export async function drainCajitaRefunds(env,fetcher=fetch,now=Date.now()){
  if(!productionSyncEnabled(env,origin)||(!live&&!referralTest(env)))return;
  const db=env.FORMS_DB;
  const {results}=await db.prepare(`SELECT * FROM cajita_refunds
-  WHERE live=? AND origin=? AND delivered_at IS NULL AND next_attempt<=?
+  WHERE live=? AND origin=? AND delivered_at IS NULL AND amount IS NOT NULL AND next_attempt<=?
   ORDER BY next_attempt,refund_id LIMIT 8`).bind(Number(live),origin,now).all();
  for(const row of results){
   const lease=await db.prepare(`UPDATE cajita_refunds SET attempts=attempts+1,next_attempt=?
@@ -33,17 +37,6 @@ export async function drainCajitaRefunds(env,fetcher=fetch,now=Date.now()){
   const attempt=row.attempts+1;
   let retry='provider_pending';
   try{
-   const refund=await stripe(env,'refunds/'+row.refund_id,fetcher);
-   if(refund.id!==row.refund_id||refund.payment_intent!==row.stripe_payment||
-      (refund.livemode!==undefined&&refund.livemode!==live)||refund.currency!=='eur')throw Error('refund_mismatch');
-   if(['failed','canceled'].includes(refund.status)){
-    await complete(db,row,attempt,now,refund.status);
-    continue;
-   }
-   if(refund.status!=='succeeded'){
-    retry='refund_pending';
-    throw Error(retry);
-   }
    const payment=await stripe(env,'payment_intents/'+row.stripe_payment,fetcher);
    if(payment.id!==row.stripe_payment||payment.livemode!==live||payment.currency!=='eur'||
       payment.status!=='succeeded')throw Error('payment_mismatch');
@@ -56,24 +49,23 @@ export async function drainCajitaRefunds(env,fetcher=fetch,now=Date.now()){
     continue;
    }
    const gross=order.subtotal+order.shipping;
-   if(!Number.isSafeInteger(refund.amount)||refund.amount<=0||refund.amount>gross||
-      !Number.isSafeInteger(refund.created)||refund.created<=0||payment.amount_received!==gross)
+   if(row.amount>gross||payment.amount_received!==gross)
     throw Error('refund_amount');
    if(order.state!=='paid'||order.stripe_payment!==row.stripe_payment){
     retry='purchase_pending';
     throw Error(retry);
    }
-   const stored=await db.prepare(`UPDATE cajita_refunds SET order_id=?,amount=?,refunded_at=?
+   const stored=await db.prepare(`UPDATE cajita_refunds SET order_id=?
     WHERE refund_id=? AND attempts=? AND ?+(SELECT COALESCE(SUM(amount),0) FROM cajita_refunds
      WHERE order_id=? AND refund_id<>?)<=?`)
-    .bind(order.id,refund.amount,refund.created,row.refund_id,attempt,refund.amount,order.id,row.refund_id,gross).run();
+    .bind(order.id,row.refund_id,attempt,row.amount,order.id,row.refund_id,gross).run();
    if(!stored.meta.changes)throw Error('refund_amount');
    retry='receiver_pending';
    const response=await fetcher(destination(env,live)+'/api/web-orders/v1/refunds',{
     method:'POST',redirect:'manual',signal:AbortSignal.timeout(6000),
     headers:{Authorization:'Bearer '+env.CAJITA_PRODUCTION_SECRET,'Content-Type':'application/json'},
     body:JSON.stringify({reference:order.id,stripe_payment:row.stripe_payment,refund_id:row.refund_id,live,
-     amount:refund.amount,currency:'eur',refunded_at:new Date(refund.created*1000).toISOString()}),
+     amount:row.amount,currency:'eur',refunded_at:new Date(row.refunded_at*1000).toISOString()}),
    });
    if(!response.ok){await response.body?.cancel();throw Error(retry);}
    const reply=await response.json();

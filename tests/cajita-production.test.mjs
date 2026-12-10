@@ -206,7 +206,7 @@ test('signed refunds reconcile successive partial amounts and retry a lost recei
  db.prepare("INSERT INTO cajita_orders(id,coupon_count,subtotal,shipping,live,origin,created_at,state) VALUES(?,0,5800,0,0,?,?,'paid')").run(id,origin,created);
  db.prepare("INSERT INTO cajita_production_sync(order_id,stripe_session,stripe_payment,paid_at,next_attempt,production_order_id) VALUES(?,'cs_test_Purchase','pi_Purchase',?,0,23)").run(id,created);
  const signed=async refund=>{
-  const event={type:'refund.updated',livemode:false,data:{object:{id:refund,payment_intent:'pi_Purchase'}}};
+  const event={type:'refund.updated',livemode:false,data:{object:{id:refund,payment_intent:'pi_Purchase',currency:'eur',status:'succeeded',amount:refund==='re_First'?1200:4600,created}}};
   const raw=JSON.stringify(event);
   const mac=createHmac('sha256',env.STRIPE_WEBHOOK_SECRET).update(created+'.'+raw).digest('hex');
   return handleStripeWebhook(new Request(origin+'/api/webhooks/stripe',{method:'POST',
@@ -217,11 +217,6 @@ test('signed refunds reconcile successive partial amounts and retry a lost recei
  async function provider(url,options){
   if(url.endsWith('/payment_intents/pi_Purchase'))return Response.json({id:'pi_Purchase',livemode:false,
    currency:'eur',status:'succeeded',amount_received:5800,metadata:{order_id:id}});
-  if(url.includes('/v1/refunds/')){
-   const refund=url.split('/').at(-1);
-   return Response.json({id:refund,payment_intent:'pi_Purchase',currency:'eur',
-    status:'succeeded',amount:refund==='re_First'?1200:4600,created});
-  }
   assert.equal(new URL(url).pathname,'/api/web-orders/v1/refunds');
   const sent=JSON.parse(options.body),old=dispatches.get(sent.refund_id);
   if(old)assert.deepEqual(sent,old);
