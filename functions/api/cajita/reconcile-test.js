@@ -1,3 +1,4 @@
+import {drainCajitaRefunds} from '../../../server/cajita-refunds.js';
 import {drainCajitaOrders} from '../../../server/cajita-production.js';
 
 export async function onRequest({request,env}){
@@ -9,6 +10,10 @@ export async function onRequest({request,env}){
  let difference=0;
  for(let i=0;i<expected.length;i++)difference|=expected.charCodeAt(i)^actual.charCodeAt(i);
  if(difference)return new Response(null,{status:403});
- try{return Response.json(await drainCajitaOrders(env),{headers:{'Cache-Control':'no-store'}});}
+ try{
+  const orders=await drainCajitaOrders(env);
+  await drainCajitaRefunds(env);
+  return Response.json(orders,{headers:{'Cache-Control':'no-store'}});
+ }
  catch{return new Response(null,{status:503});}
 }

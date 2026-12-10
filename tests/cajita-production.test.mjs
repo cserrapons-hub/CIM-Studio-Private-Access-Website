@@ -189,3 +189,56 @@ test('live reconciliation cannot dispatch Sandbox orders and checkout stays clos
  assert.equal(dispatched,1);
  assert.equal(s.forms.sqlite.prepare('SELECT attempts FROM cajita_production_sync WHERE order_id=?').get(sandbox).attempts,0);
 });
+
+test('signed refunds reconcile successive partial amounts and retry a lost receiver acknowledgement',async t=>{
+ const s=await fixture();t.after(()=>s.close());
+ for(const path of ['referrals-migration.sql','migrations/0011_cajita_production_sync.sql','migrations/0018_cajita_refunds.sql']){
+  s.forms.sqlite.exec(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
+ }
+ const {drainCajitaRefunds}=await import('../server/cajita-refunds.js');
+ const origin='https://cim-referrals-test.pages.dev',secret='sandbox-test-'.repeat(3),id=crypto.randomUUID();
+ const env={...s.env,CAJITA_PRODUCTION_SYNC:'test',CAJITA_PRODUCTION_URL:'https://isolated-cim.example.test',
+  CAJITA_PRODUCTION_SECRET:secret,CAJITA_TEST_ORIGIN:origin,STRIPE_WEBHOOK_SECRET:'whsec_simulated',
+  STRIPE_SECRET_KEY:'sk_test_simulated',REFERRALS_TEST_MODE:'true',CONTROLLED_TEST_MODE:'true',
+  CONTROLLED_TEST_ORIGIN:origin,NEWSLETTER_ORIGIN:origin,GETRESPONSE_CAMPAIGN_ID:'test-campaign',
+  CONTROLLED_TEST_USER:'test',CONTROLLED_TEST_PASSWORD:secret,REFERRALS_TEST_EMAILS:'test@example.test,pedidos@cimstudio.es'};
+ const db=s.forms.sqlite,created=Math.floor(Date.now()/1000);
+ db.prepare("INSERT INTO cajita_orders(id,coupon_count,subtotal,shipping,live,origin,created_at,state) VALUES(?,0,5800,0,0,?,?,'paid')").run(id,origin,created);
+ db.prepare("INSERT INTO cajita_production_sync(order_id,stripe_session,stripe_payment,paid_at,next_attempt,production_order_id) VALUES(?,'cs_test_Purchase','pi_Purchase',?,0,23)").run(id,created);
+ const signed=async refund=>{
+  const event={type:'refund.updated',livemode:false,data:{object:{id:refund,payment_intent:'pi_Purchase',livemode:false}}};
+  const raw=JSON.stringify(event);
+  const mac=createHmac('sha256',env.STRIPE_WEBHOOK_SECRET).update(created+'.'+raw).digest('hex');
+  return handleStripeWebhook(new Request(origin+'/api/webhooks/stripe',{method:'POST',
+   headers:{'Stripe-Signature':'t='+created+',v1='+mac},body:raw}),env);
+ };
+ const dispatches=new Map();
+ let fail=true;
+ async function provider(url,options){
+  if(url.endsWith('/payment_intents/pi_Purchase'))return Response.json({id:'pi_Purchase',livemode:false,
+   currency:'eur',status:'succeeded',amount_received:5800,metadata:{order_id:id}});
+  if(url.includes('/v1/refunds/')){
+   const refund=url.split('/').at(-1);
+   return Response.json({id:refund,payment_intent:'pi_Purchase',livemode:false,currency:'eur',
+    status:'succeeded',amount:refund==='re_First'?1200:4600,created});
+  }
+  assert.equal(new URL(url).pathname,'/api/web-orders/v1/refunds');
+  const sent=JSON.parse(options.body),old=dispatches.get(sent.refund_id);
+  if(old)assert.deepEqual(sent,old);
+  dispatches.set(sent.refund_id,sent);
+  if(fail){fail=false;return new Response(null,{status:503});}
+  return Response.json({refund_id:sent.refund_id,order_id:23});
+ }
+ assert.equal((await signed('re_First')).status,204);
+ await drainCajitaRefunds(env,provider,100);
+ const economics=()=>({...db.prepare('SELECT captured,refunded,net_paid,payment_state FROM cajita_order_economics WHERE order_id=?').get(id)});
+ assert.deepEqual(economics(),{captured:5800,refunded:1200,net_paid:4600,payment_state:'partially_refunded'});
+ assert.equal(db.prepare("SELECT last_error FROM cajita_refunds WHERE refund_id='re_First'").get().last_error,'receiver_pending');
+ await drainCajitaRefunds(env,provider,30100);
+ for(const refund of ['re_First','re_Last','re_Last'])assert.equal((await signed(refund)).status,204);
+ await drainCajitaRefunds(env,provider,30200);
+ assert.deepEqual(economics(),{captured:5800,refunded:5800,net_paid:0,payment_state:'refunded'});
+ assert.equal(dispatches.size,2);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cajita_refunds WHERE delivered_at IS NOT NULL').get().n,2);
+ assert.equal(db.prepare('SELECT state FROM cajita_orders WHERE id=?').get(id).state,'paid');
+});

@@ -26,7 +26,7 @@ export function enqueueCajitaOrder(db,order,session,event,now=Date.now()){
   ON CONFLICT(order_id) DO NOTHING`).bind(session.id,session.payment_intent,event.created,now,order.id,session.id,order.live);
 }
 
-async function stripe(env,path,fetcher){
+export async function stripe(env,path,fetcher){
  const response=await fetcher('https://api.stripe.com/v1/'+path,{
   redirect:'manual',signal:AbortSignal.timeout(6000),
   headers:{Authorization:'Bearer '+env.STRIPE_SECRET_KEY,'Stripe-Version':stripeVersion},
@@ -48,7 +48,7 @@ export async function sendCajitaCustomerConfirmation(env,order,session,fetcher=f
  return sendCajitaOrderEmails(env,order,session,{kind:'customer',shipping,fetcher});
 }
 
-function destination(env,live){
+export function destination(env,live){
  if(live)return liveReceiver;
  const url=new URL(env.CAJITA_PRODUCTION_URL);
  if(url.protocol!=='https:'||url.host==='cim-production-demo.onrender.com'||url.username||url.password||

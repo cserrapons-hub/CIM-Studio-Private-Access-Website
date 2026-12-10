@@ -1,3 +1,4 @@
+import {enqueueCajitaRefund} from './cajita-refunds.js';
 import {json,readJson,hash,Rejection} from './forms.js';
 import {ORIGIN,ownerForToken,throttle} from './referrals.js';
 import {sendCajitaOrderEmails} from './cajita-mail.js';
@@ -165,6 +166,7 @@ export async function handleStripeWebhook(request,env,waitUntil){
   }
   if(!verified)return json({error:'invalid'},400);
   const event=JSON.parse(raw);
+  if(await enqueueCajitaRefund(env,event,new URL(request.url).origin))return new Response(null,{status:204});
   if(typeof event.livemode!=='boolean'||!['checkout.session.completed','checkout.session.expired'].includes(event.type))return new Response(null,{status:204});
   const session=event.data?.object,id=session?.metadata?.order_id;
   if(!UUID.test(id||'')||session.livemode!==event.livemode||!session.id?.startsWith(event.livemode?'cs_live_':'cs_test_'))return new Response(null,{status:204});

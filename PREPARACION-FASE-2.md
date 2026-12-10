@@ -64,3 +64,23 @@ El flujo propuesto reutiliza el enlace de acceso privado existente para acredita
 El usuario ejecutó los dos intentos en la misma sesión. La página confirmó la referencia `cadcadfd-55fc-4b7f-82fb-a56546b2a139` con recogida el 24 de diciembre. D1 devuelve exactamente una fila `paid`, `live=0`, 5.800 céntimos de producto, 0 de transporte, una unidad y cero cupones. La conciliación registra el pedido 23 de CIM Production con entrega y sin error. D1 contiene dos aceptaciones de Resend. Aún falta corroborar el rechazo en los eventos de Stripe y la entrega final en el buzón.
 
 La solicitud de Fase 1 tiene una ruta de escritura autenticada desde el panel, protegida por alcance de origen, límite de frecuencia y titularidad del enlace privado. Comprueba las evidencias firmadas de consentimiento y de alta, consulta la lista GetResponse y conserva la unicidad del cupón de bienvenida mediante la restricción existente. La ventana se configura con `REFERRAL_PHASE_ONE_START` y `REFERRAL_WELCOME_START`. `REFERRAL_PHASE_ONE_CLAIMS_ENABLED` permanece apagado. La prueba local cubre bandera apagada, credencial inválida, contacto aún sin confirmar y dos solicitudes simultáneas que conceden un solo cupón. Queda pendiente su prueba conectada antes de cualquier activación.
+
+### Verificación de entrega y de los intentos de pago
+
+El buzón administrativo contiene el aviso de nuevo pedido y la confirmación al comprador del pedido Sandbox 23, ambos con la referencia `cadcadfd-55fc-4b7f-82fb-a56546b2a139` y recibidos el 10/12/2026 a las 03:34 de Mallorca. Stripe Workbench vincula al mismo PaymentIntent `payment_intent.payment_failed`, `charge.failed`, `payment_intent.succeeded` y `checkout.session.completed`. D1 conserva una entrega al receptor, sin error. Esta comprobación de lectura no repitió la compra.
+
+### Condiciones definitivas y evidencia reutilizable
+
+Las tarifas autorizadas para nuevas operaciones son 58 € hasta el 31/12/2026 inclusive y 70 € desde el 01/01/2027, hora de Mallorca, con IVA incluido. El envío es 10,40 € por set y la recogida en Sa Pobla es gratuita. Corresponden un cupón de bienvenida de 7 € y hasta dos recompensas de 7 € por recomendaciones confirmadas, con máximo aplicable de 21 € por set. El checkout público de Fase 1 sigue cerrado y su endpoint devuelve el catálogo histórico. Ese endpoint no habilita ventas y no es una fuente válida para preparar el lanzamiento de Fase 2.
+
+D1 Sandbox acredita un cupón de bienvenida de 7 € y una aceptación de Resend por cada idioma CA, ES y EN. Registra dos pedidos pagados con 7 € de descuento y tres sesiones caducadas sin reservas pendientes. Queda por cotejar la entrega de las bienvenidas, sus enlaces y la baja en los proveedores y por probar el canje de 14 € y 21 € en Checkout conectado. Los eventos de reembolso no están integrados todavía en el webhook que actualiza D1 y CIM Production. Pasaron 16 comprobaciones enfocadas sobre importes, acumulación, reclamación y conciliación. No se repitió la compra del pedido 23.
+
+### Reembolsos de Stripe
+
+La migración `0018_cajita_refunds.sql` es aditiva. El webhook de Sandbox debe incluir `refund.created` y `refund.updated` además de los dos eventos de Checkout. El conciliador lee el estado actual del reembolso y el pago en Stripe antes de registrar cada devolución confirmada. Registra el importe original, devuelto y neto en la vista `cajita_order_economics`. El receptor conserva cada devolución por identificador Stripe y rechaza importes que superen el cobro. Conserva el historial de preparación y bloquea avances tras la devolución total. Una devolución parcial requiere comprobar qué artículos siguen pendientes.
+
+Los cupones canjeados se conservan asociados al pago original. Propuesta para una decisión posterior: permitir reposición manual tras devolución total confirmada, una sola vez por pedido, con autorización y auditoría. En devoluciones parciales se mantiene el canje y se revisa el descuento asignado a las unidades devueltas. Reponer automáticamente en cada devolución permitiría repetir una promoción o recuperar un cupón con parte del pedido todavía entregada.
+
+La integración señala la revisión fiscal y conserva facturas, borradores y numeración. El equipo usa el circuito existente de rectificativas desde la factura original cuando corresponda. Ningún webhook genera una factura ni reserva un número. Verificar el borrador y sus importes en Sandbox con la emisión desactivada.
+
+Pruebas locales actualizadas: 278 web y 9 del receptor de pedidos. Incluyen dos devoluciones sucesivas que suman el total, repetición, intento por encima del cobro, fallo temporal del receptor y conservación del borrador y de la numeración.
