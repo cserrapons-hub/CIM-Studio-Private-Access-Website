@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import { posix } from 'node:path';
 
-for (const entry of ['public/recomienda/index.html', 'public/recomienda/confirmacion/index.html', 'public/cajita/index.html', 'public/cajita/confirmacion/index.html']) {
+for (const entry of ['public/recomienda/index.html', 'public/recomienda/confirmacion/index.html', 'public/cajita/index.html', 'public/cajita/confirmacion/index.html', 'public/baja/index.html']) {
   let html = await readFile(entry, 'utf8');
   if (entry === 'public/cajita/index.html') {
     const host = new URL(process.env.CF_PAGES_URL || 'https://local.invalid').hostname;

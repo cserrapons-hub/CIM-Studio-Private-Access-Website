@@ -9,6 +9,7 @@ import {verifyNewsletter,readGetResponse,NewsletterVerificationError} from './ge
 import {recordDirectSignup,recordReferralSignup,referralAutomationReady} from './referrals.js';
 import {referralTest} from './referral-environment.js';
 import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turnstile.js';
+import {newsletterReconsentSubject} from './newsletter-unsubscribe.js';
 const verificationCodes=new Set(['campaign','contacts'].flatMap(prefix=>['request','timeout','network','redirect','http','response','configuration','identity','optin'].map(suffix=>prefix+'_'+suffix)));
 const rejectionCodes=new Set(['method','origin','invalid','consent','challenge','subscriber_type','rate','conflict','pending']);
 const referralConsent = {
@@ -42,9 +43,11 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   step('d1_rate_limits','rate_limit_storage');
   const db=env.FORMS_DB,ip=request.headers.get('CF-Connecting-IP');code='client_ip_missing';if(!ip)throw new Rejection('unavailable',503);
   code='audit_hmac';
-  const subject=await hash(env.AUDIT_HASH_SECRET,'newsletter-consent:'+data.email),bucket=Math.floor(now.getTime()/3600000);
+  const owner=await hash(env.AUDIT_HASH_SECRET,'referral-v1:owner:'+data.email);
+  const reconsent=await newsletterReconsentSubject(env,owner);
+  const subject=reconsent||await hash(env.AUDIT_HASH_SECRET,'newsletter-consent:'+data.email),bucket=Math.floor(now.getTime()/3600000);
   code='rate_limit_storage';
-  for(const [label,limit] of [['ip:'+ip,8],['all',100],['email:'+subject,4]]){
+  for(const [label,limit] of [['ip:'+ip,8],['all',100],['email:'+owner,4]]){
    const key=await hash(env.AUDIT_HASH_SECRET,'public-newsletter-rate:'+label+':'+bucket);
    const row=await db.prepare('INSERT INTO form_rate_limits(id,count,expires_at) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count').bind(key,(bucket+1)*3600000).first();if(row.count>limit)throw new Rejection('rate',429);
   }
@@ -59,6 +62,7 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   step('d1_deduplication','deduplication_storage');
   const byId=await db.prepare('SELECT * FROM newsletter_html_deliveries WHERE request_id=?').bind(raw.requestId).first();
   if(byId&&byId.subject_hash!==subject)throw new Rejection('conflict',409);
+  if(reconsent===false)throw new Rejection('pending',409);
   const prior=byId||await db.prepare('SELECT * FROM newsletter_html_deliveries WHERE subject_hash=?').bind(subject).first();
   if(prior){
    const row=await db.prepare('SELECT * FROM newsletter_consent_requests WHERE request_id=?').bind(prior.request_id).first();
@@ -84,12 +88,12 @@ export async function handlePublicNewsletter(request,env,{fetcher=fetch,policy=p
   const claim=await db.prepare("INSERT OR IGNORE INTO newsletter_html_deliveries(request_id,subject_hash,state,started_at,updated_at,lease_until) VALUES(?,?,'sending',?,?,?) RETURNING request_id").bind(raw.requestId,subject,now.toISOString(),now.toISOString(),Math.floor(now.getTime()/1000)+30).first();
   if(!claim)throw new Rejection('pending',409);owned=raw.requestId;
   let attributed=false;
-  if(data.subscriberType==='profesional'&&(raw.referralCode||raw.referrerEmail)){
+  if(!reconsent&&data.subscriberType==='profesional'&&(raw.referralCode||raw.referrerEmail)){
    try{
     attributed=await recordReferralSignup(env,{email:data.email,referralCode:raw.referralCode,referrerEmail:raw.referrerEmail,requestId:owned});
    }catch{console.error('referral_attribution_storage');}
   }
-  if(!attributed)await recordDirectSignup(env,data.email,owned);
+  if(!attributed&&!reconsent)await recordDirectSignup(env,data.email,owned);
   step('d1_api_delivery','api_delivery_storage');
   await db.prepare("INSERT INTO newsletter_api_deliveries(request_id,contract_version,state,updated_at) VALUES(?,?,'sending',?)").bind(owned,NEWSLETTER_API_CONTRACT,now.toISOString()).run();
   step('getresponse_send','provider_transport');

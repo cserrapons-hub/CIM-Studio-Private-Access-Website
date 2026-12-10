@@ -113,3 +113,9 @@ test('simple receipt uses one unbordered presentation table for robust email pad
   assert.doesNotMatch(html,/(?:^|[;" ])height:|padding-top:|background:#|margin:0 auto/);
  }
 });
+test('transaction-only sample receipts retain delivery instructions without a newsletter invitation',()=>{
+ const message=sampleReceipt({},'es',false);
+ assert.match(message.text,/Datos correctos/);
+ assert.doesNotMatch(message.text,/newsletter/);
+ assert.doesNotMatch(message.html,/newsletter/);
+});

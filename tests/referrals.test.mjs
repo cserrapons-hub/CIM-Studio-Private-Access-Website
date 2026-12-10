@@ -1,3 +1,4 @@
+import {handleNewsletterUnsubscribe,drainNewsletterUnsubscriptions,newsletterMarketingAllowed} from '../server/newsletter-unsubscribe.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -33,6 +34,8 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  s.forms.sqlite.exec(readFileSync('migrations/0014_cajita_pickup_window.sql','utf8'));
  s.forms.sqlite.exec(readFileSync('migrations/0016_cajita_quantity.sql','utf8'));
  s.forms.sqlite.exec(readFileSync('migrations/0017_direct_welcome.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0019_newsletter_unsubscriptions.sql','utf8'));
+ s.forms.sqlite.exec(readFileSync('migrations/0020_newsletter_reconsent.sql','utf8'));
  const rows=table=>s.forms.sqlite.prepare('SELECT * FROM '+table).all();
  const origin=preview?'https://cim-referrals-test.pages.dev':'https://cimstudio.es';
  const shop=preview?origin:'https://checkout.example.test';
@@ -370,6 +373,7 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
  assert.equal(rows('referral_owners').length,ownersBefore);
  assert.equal(rows('referral_coupons').length,couponsBefore);
  assert.deepEqual(await (await dashboard(referredAccess)).json(),before);
+ env.NEWSLETTER_AUTO_UNSUBSCRIBE='true';
  const direct='direct@example.test';
  env.REFERRAL_WELCOME_START=new Date().toISOString();
  if(!preview)env.REFERRAL_WELCOME_ENABLED='true';
@@ -393,6 +397,65 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.equal(directMessages[0].subject,'Ya formas parte de CiM Studio');
   assert.match(directMessages[0].text,/\/cajita\/\?lang=es#acceso=[a-f0-9]{48}/);
   assert.match(directMessages[0].html,/\/\?mostres=1&amp;lang=es/);
+  const key=directMessages[0].text.match(/\/baja\/\?lang=es#baja=([a-f0-9]{64})/)[1];
+  assert.ok(directMessages[0].html.includes('/baja/?lang=es#baja='+key));
+  assert.doesNotMatch(directMessages[0].text,/mailto:/);
+  const couponsBeforeWithdrawal=rows('referral_coupons');
+  const getResponseContact={email:direct,contactId:'direct-contact',campaign:{campaignId:campaign}};
+  let listed=true,operations=0,failVerification=true;
+  const unsubscribeFetch=async(input,options)=>{
+   const url=new URL(input);
+   if(url.pathname.endsWith('/campaigns/'+campaign))return fetcher(input,options);
+   if(url.hostname==='api.getresponse.com'&&url.pathname.endsWith('/contacts')){
+    assert.equal(url.searchParams.get('query[campaignId]'),campaign);
+    assert.equal(url.searchParams.get('query[email]'),direct);
+    if(!listed&&failVerification)return new Response(null,{status:503});
+    return Response.json([
+     ...(listed?[getResponseContact]:[]),
+     {...getResponseContact,contactId:'different-list',campaign:{campaignId:'elsewhere'}},
+    ]);
+   }
+   if(url.hostname==='api.getresponse.com'){
+    assert.equal(url.pathname,'/v3/contacts/direct-contact');
+    if(options.method==='GET')return Response.json({...getResponseContact,status:'active',createdOn:new Date().toISOString()});
+    assert.equal(options.method,'DELETE');
+    listed=false; confirmed.delete(direct);
+    operations++;
+    return new Response(null,{status:204});
+   }
+   throw Error('Unexpected non-GetResponse request');
+  };
+  const path='/api/unsubscribe';
+  const withdrawEnv=preview?env:{...env,CONTROLLED_TEST_MODE:'false'};
+  const withdraw=(token,confirm)=>handleNewsletterUnsubscribe(post(origin,path,{token,confirm}),withdrawEnv,unsubscribeFetch);
+  assert.equal((await handleNewsletterUnsubscribe(new Request(origin+path),withdrawEnv,unsubscribeFetch)).status,405);
+  assert.equal((await withdraw(key,false)).status,400);
+  assert.equal((await withdraw('f'.repeat(64),true)).status,404);
+  assert.equal(operations,0);
+  assert.deepEqual(await (await withdraw(key,true)).json(),{state:'pending'});
+  assert.equal(listed,false);
+  assert.equal(await newsletterMarketingAllowed(withdrawEnv,directRow.subject_hash,direct,unsubscribeFetch),false);
+  assert.equal((await signupDirect({})).status,409);
+  failVerification=false;
+  s.forms.sqlite.exec('UPDATE newsletter_unsubscriptions SET next_attempt=0');
+  await drainNewsletterUnsubscriptions(withdrawEnv,unsubscribeFetch);
+  assert.deepEqual(await (await withdraw(key,true)).json(),{state:'unsubscribed'});
+  assert.equal(operations,1);
+  assert.equal(await newsletterMarketingAllowed(withdrawEnv,directRow.subject_hash,direct,unsubscribeFetch),false);
+  assert.deepEqual(rows('referral_coupons'),couponsBeforeWithdrawal);
+  assert.equal((await signupDirect({})).status,202);
+  s.forms.sqlite.exec('UPDATE newsletter_unsubscriptions SET next_attempt=0');
+  await drainNewsletterUnsubscriptions(withdrawEnv,unsubscribeFetch);
+  assert.equal(rows('newsletter_reconsents').length,0);
+  assert.equal(await newsletterMarketingAllowed(withdrawEnv,directRow.subject_hash,direct,unsubscribeFetch),false);
+  listed=true;
+  s.forms.sqlite.exec('UPDATE newsletter_unsubscriptions SET next_attempt=0');
+  await drainNewsletterUnsubscriptions(withdrawEnv,unsubscribeFetch);
+  assert.equal(rows('newsletter_reconsents').length,1);
+  assert.equal(await newsletterMarketingAllowed(withdrawEnv,directRow.subject_hash,direct,unsubscribeFetch),true);
+  assert.deepEqual(rows('referral_coupons'),couponsBeforeWithdrawal);
+  assert.equal(mail.filter(m=>m.to.includes(direct)).length,1);
+
  }
  if(!preview){
   const historical='phase-one@example.test';

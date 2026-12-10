@@ -21,7 +21,8 @@ mkdir -p public/controlled/newsletter
 cp controlled/newsletter/index.html controlled/newsletter/test.css controlled/newsletter/test.js public/controlled/newsletter/
 mkdir -p public/controlled/registrations
 cp controlled/registrations/index.html controlled/registrations/test.css controlled/registrations/test.js public/controlled/registrations/
-mkdir -p public/recomienda public/cajita
+mkdir -p public/recomienda public/cajita public/baja
+cp baja/index.html baja/confirm.js public/baja/
 cp recomienda/index.html recomienda/recomienda.css recomienda/recomienda.js public/recomienda/
 cp recomienda/editorial.css recomienda/editorial.js recomienda/caja-regalo.webp public/recomienda/
 mkdir -p public/recomienda/confirmacion

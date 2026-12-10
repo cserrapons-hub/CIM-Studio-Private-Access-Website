@@ -6,6 +6,7 @@ import {referralTurnstileTest,validReferralTurnstileProof} from './referral-turn
 import {COUPON_CENTS,LEGACY_COUPON_CENTS,MAX_REFERRAL_REWARDS} from './cajita-pricing.js';
 import {availableCoupon} from './referral-coupon-availability.js';
 import {referralWelcome} from './referral-welcome.js';
+import {drainNewsletterUnsubscriptions,newsletterMarketingAllowed,newsletterUnsubscribeLink} from './newsletter-unsubscribe.js';
 export {ORIGIN} from './referral-environment.js';
 const validEmail=e=>typeof e==='string'&&e.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e.trim());
 const email=e=>e.trim().toLowerCase();
@@ -142,6 +143,7 @@ export async function handlePhaseOneClaim(request,env){
 }
 
 export async function reconcileReferrals(env){
+ await drainNewsletterUnsubscriptions(env);
  if(!referralAutomationReady(env))return;
  const preview=referralTest(env),origin=preview?.origin??ORIGIN;
  await verifyNewsletter(env.GETRESPONSE_API_KEY,env.GETRESPONSE_CAMPAIGN_ID,fetch,preview?.campaignName);
@@ -192,7 +194,9 @@ export async function reconcileReferrals(env){
   'LEFT JOIN referral_signups recipient ON recipient.subject_hash=c.owner_hash LEFT JOIN newsletter_consent_requests consent ON consent.request_id=recipient.request_id '+
   'LEFT JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
   'LEFT JOIN referral_coupon_notice_members n USING(coupon_id) '+
-  'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) ORDER BY c.created_at,c.coupon_id LIMIT 10'
+  'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) '+
+  (env.NEWSLETTER_AUTO_UNSUBSCRIBE==='true'?'AND c.redeemed_at IS NULL AND NOT EXISTS(SELECT 1 FROM newsletter_unsubscriptions u WHERE u.owner_hash=c.owner_hash AND u.withdrawn_at IS NOT NULL AND u.restored_at IS NULL) ':'')+
+  'ORDER BY c.created_at,c.coupon_id LIMIT 10'
  ).bind(COUPON_CENTS,welcomeStart).all()).results;
  for(const coupon of outstanding){
   try{
@@ -225,7 +229,7 @@ export async function reconcileReferrals(env){
     AND NOT EXISTS(SELECT 1 FROM referral_coupon_delivery d WHERE d.coupon_id=s.coupon_id)
     AND NOT EXISTS(SELECT 1 FROM referral_coupon_notice_members n WHERE n.coupon_id=s.coupon_id AND n.notice_id<>s.coupon_id)`)
     .bind(coupon.coupon_id).first();
-   if(!snapshot)continue;
+   if(!snapshot||env.NEWSLETTER_AUTO_UNSUBSCRIBE==='true'&&snapshot.notice_cents===0)continue;
    const balance=new Intl.NumberFormat('es-ES').format((snapshot.notice_cents??snapshot.notice_balance*LEGACY_COUPON_CENTS)/100);
    const panel=origin+'/recomienda/#acceso='+token,shop=origin+'/cajita/#acceso='+token;
    const invite=origin+'/recomienda/#mi-enlace';
@@ -236,11 +240,13 @@ export async function reconcileReferrals(env){
    }[coupon.language||'es'];
    const nextText=coupon.kind==='referred'?`${copy.question}\n\n${copy.invitation}\n\n${copy.link}: ${invite}`:copy.reminder;
    const nextHtml=coupon.kind==='referred'?`<p>${copy.question}</p><p>${copy.invitation}</p><p><a href="${invite}">${copy.link}</a></p>`:`<p>${copy.reminder}</p>`;
-   const message=coupon.welcome?referralWelcome(coupon.language,origin,token):{
+   const unsubscribe=coupon.welcome?await newsletterUnsubscribeLink(env,origin,coupon.owner_hash,coupon.language):null;
+   const message=coupon.welcome?referralWelcome(coupon.language,origin,token,unsubscribe):{
     subject:copy.subject+(snapshot.notice_cents===null?'CIM Studio':'CIM STUDIO'),
     text:`${copy.intro}\n\n${copy.actions}\n\n- ${copy.panel}: ${panel}\n- ${copy.buy}: ${shop}\n\n${nextText}\n\n${copy.thanks}\n\n${copy.closing}\n\n${copy.names}`,
     html:`<p>${copy.intro}</p><p>${copy.actions}</p><ul><li><a href="${panel}">${copy.panel}</a></li><li><a href="${shop}">${copy.buy}</a></li></ul>${nextHtml}<p>${copy.thanks}</p><p>${copy.closing}</p><p>${copy.names}</p>`,
    };
+   if(env.NEWSLETTER_AUTO_UNSUBSCRIBE==='true'&&!await newsletterMarketingAllowed(env,coupon.owner_hash,to))continue;
    const response=await fetch('https://api.resend.com/emails',{
     method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),
     headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'referral-coupon/'+coupon.coupon_id},

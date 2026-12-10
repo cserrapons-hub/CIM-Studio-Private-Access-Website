@@ -4,7 +4,7 @@ const escape = value => value.replace(/[&<>"']/g, char => ({
  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 })[char]);
 
-export function referralWelcome(language, origin, token){
+export function referralWelcome(language, origin, token, personalUnsubscribeUrl){
  const lang = Object.hasOwn(welcomeCopy, language) ? language : 'es';
  const {subject, paragraphs} = welcomeCopy[lang];
  const links = [
@@ -13,7 +13,7 @@ export function referralWelcome(language, origin, token){
   origin+'/?mostres=1&lang='+lang,
  ];
  const unsubscribe = {ca:'Sol·licita la baixa',es:'Solicita la baja',en:'Request to unsubscribe'}[lang];
- const unsubscribeUrl = 'mailto:admin@cimstudio.es?subject='+encodeURIComponent(unsubscribe);
+ const unsubscribeUrl = personalUnsubscribeUrl ?? 'mailto:admin@cimstudio.es?subject='+encodeURIComponent(unsubscribe);
  const text = [], html = [];
  let linkIndex = 0;
  for(const paragraph of paragraphs){

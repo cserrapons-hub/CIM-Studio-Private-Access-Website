@@ -3,7 +3,7 @@ import {receiptParagraph as p,receiptEmail} from './receipt-email-layout.js';
 const website='https://cimstudio.es/';
 const clean=value=>typeof value==='string'?value.trim():'';
 const escape=value=>value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-export function sampleReceipt(data={},language='es'){
+export function sampleReceipt(data={},language='es',includeNewsletter=true){
  const en=language==='en';
  const address=[clean(data.shippingAddress),[clean(data.postalCode),clean(data.city)].filter(Boolean).join(' '),[clean(data.province),clean(data.country)].filter(Boolean).join(' · ')].filter(Boolean);
  const c=language==='ca'?{
@@ -27,9 +27,9 @@ export function sampleReceipt(data={},language='es'){
   join:'Para unirte, solo tienes que entrar en ',steps:', pulsar «Entrar en la lista de correo» y completar el formulario de suscripción.'
  };
  const newsletterText=[newsletter.title,newsletter.first,newsletter.story,newsletter.join+'cimstudio.es ('+website+')'+newsletter.steps].join('\n\n');
- const text=[c.hello,c.thanks+'\n'+c.received,c.process,[c.address,...(address.length?['',...address]:[])].join('\n'),c.confirm,c.mallorca+', '+c.visit,c.prefer,newsletterText,c.thankyou,c.signoff+'\nCIM Studio\nwww.cimstudio.es'].join('\n\n');
+ const text=[c.hello,c.thanks+'\n'+c.received,c.process,[c.address,...(address.length?['',...address]:[])].join('\n'),c.confirm,c.mallorca+', '+c.visit,c.prefer,...(includeNewsletter?[newsletterText]:[]),c.thankyou,c.signoff+'\nCIM Studio\nwww.cimstudio.es'].join('\n\n');
  const newsletterHtml=p('<strong>'+newsletter.title+'</strong>')+p(newsletter.first)+p(newsletter.story)+p(newsletter.join+'<strong><a href="'+website+'" style="color:#292923;text-decoration:underline">cimstudio.es</a></strong>'+newsletter.steps);
  const addressHtml=address.length?p('<strong>'+c.address+'</strong>')+p(address.map(escape).join('<br>')):'';
- const html=receiptEmail(c.subject,language,p(c.hello)+p(c.thanks+'<br>'+c.received)+p(c.process)+addressHtml+p(c.confirm)+p('<strong>'+c.mallorca+'</strong>, '+c.visit)+p(c.prefer)+newsletterHtml+p(c.thankyou)+'<p style="margin:0">'+c.signoff+'<br><strong>CIM Studio</strong><br><a href="'+website+'" style="color:#292923;text-decoration:underline">www.cimstudio.es</a></p>');
+ const html=receiptEmail(c.subject,language,p(c.hello)+p(c.thanks+'<br>'+c.received)+p(c.process)+addressHtml+p(c.confirm)+p('<strong>'+c.mallorca+'</strong>, '+c.visit)+p(c.prefer)+(includeNewsletter?newsletterHtml:'')+p(c.thankyou)+'<p style="margin:0">'+c.signoff+'<br><strong>CIM Studio</strong><br><a href="'+website+'" style="color:#292923;text-decoration:underline">www.cimstudio.es</a></p>');
  return {subject:c.subject,text,html};
 }
