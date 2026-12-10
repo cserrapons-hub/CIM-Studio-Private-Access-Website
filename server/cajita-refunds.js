@@ -10,7 +10,7 @@ export async function enqueueCajitaRefund(env,event,origin){
  if(!productionSyncEnabled(env,origin)||event.livemode!==(origin===ORIGIN))return true;
  const refund=event.data?.object;
  if(!refundId.test(refund?.id||'')||!paymentId.test(refund.payment_intent||'')||
-    refund.livemode!==event.livemode)return true;
+    (refund.livemode!==undefined&&refund.livemode!==event.livemode))return true;
  await env.FORMS_DB.prepare(`INSERT INTO cajita_refunds(refund_id,stripe_payment,origin,live)
   VALUES(?,?,?,?) ON CONFLICT(refund_id) DO UPDATE SET next_attempt=0
   WHERE delivered_at IS NULL AND stripe_payment=excluded.stripe_payment AND origin=excluded.origin AND live=excluded.live`)
@@ -35,7 +35,7 @@ export async function drainCajitaRefunds(env,fetcher=fetch,now=Date.now()){
   try{
    const refund=await stripe(env,'refunds/'+row.refund_id,fetcher);
    if(refund.id!==row.refund_id||refund.payment_intent!==row.stripe_payment||
-      refund.livemode!==live||refund.currency!=='eur')throw Error('refund_mismatch');
+      (refund.livemode!==undefined&&refund.livemode!==live)||refund.currency!=='eur')throw Error('refund_mismatch');
    if(['failed','canceled'].includes(refund.status)){
     await complete(db,row,attempt,now,refund.status);
     continue;

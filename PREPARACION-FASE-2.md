@@ -84,3 +84,7 @@ Los cupones canjeados se conservan asociados al pago original. Propuesta para un
 La integración señala la revisión fiscal y conserva facturas, borradores y numeración. El equipo usa el circuito existente de rectificativas desde la factura original cuando corresponda. Ningún webhook genera una factura ni reserva un número. Verificar el borrador y sus importes en Sandbox con la emisión desactivada.
 
 Pruebas locales actualizadas: 278 web y 9 del receptor de pedidos. Incluyen dos devoluciones sucesivas que suman el total, repetición, intento por encima del cobro, fallo temporal del receptor y conservación del borrador y de la numeración.
+
+Despliegue de reembolsos en Sandbox: Pages `8b6b7ed` (`6cc1d277`) y Render `b49e3e2`. Se verificó una copia nueva de D1 con SHA-256 `d66f01f65f02a43e43269912a1989ec3cb3eb137ab5c5c3ea715ed9c9071ff75` y se aplicó `0018` únicamente a `cim-referrals-test`. El webhook de Stripe Sandbox ya recibe los dos eventos de reembolso. Los pedidos de prueba 22 y 17 tienen un pago de 51 € con cupón de 7 € y permiten probar la devolución sin repetir la compra 23. La ejecución conectada de los reembolsos todavía está pendiente.
+
+La consulta GET de la cuenta real devolvió `charges_enabled=true`, `payouts_enabled=true`, `card_payments=active` y `transfers=active`. Las listas de requisitos actuales, vencidos y pendientes de verificación están vacías, y no hay motivo de desactivación. El checkout público continúa cerrado y sigue sirviendo el catálogo de Fase 1 hasta el despliegue autorizado de Fase 2.
