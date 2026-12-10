@@ -305,6 +305,28 @@ async function dashboard(){
   copy.addEventListener('click',async()=>{
    try{await navigator.clipboard.writeText(data.url);copy.textContent='Enlace copiado';}catch{}
   });
+  if(data.phaseOneClaim){
+   const claim=document.getElementById('phase-one-claim');
+   const button=claim.querySelector('button'),status=claim.querySelector('[role=status]');
+   claim.hidden=false;
+   button.addEventListener('click',async()=>{
+    button.disabled=true;
+    let message='retry';
+    try{
+     const response=await fetch('/api/referrals/claim',{method:'POST',
+      headers:{'X-Referral-Access':access},signal:AbortSignal.timeout(15000)});
+     if(response.ok)message='ready';
+     else if((await response.json()).error==='ineligible')message='ineligible';
+    }catch{}
+    const copy={
+     ca:{ready:'Pots consultar es teu descompte al set.',ineligible:'No hem pogut verificar una subscripció activa de sa primera fase.',retry:'Torna-ho a provar més endavant.'},
+     es:{ready:'Puedes consultar tu descuento en la página de compra.',ineligible:'No hemos podido verificar una suscripción activa de la primera fase.',retry:'Vuelve a intentarlo más adelante.'},
+     en:{ready:'You can view your discount on the purchase page.',ineligible:'We could not verify an active Phase 1 subscription.',retry:'Please try again later.'}
+    };
+    status.textContent=(copy[document.documentElement.lang]||copy.es)[message];
+    button.disabled=message==='ready';
+   });
+  }
   document.getElementById('dashboard').hidden=false;
   return true;
  }catch{return false;}

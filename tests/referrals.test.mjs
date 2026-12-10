@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
-import {handleReferralLink,handleReferralDashboard,recordReferralSignup,reconcileReferrals} from '../server/referrals.js';
+import {handleReferralLink,handleReferralDashboard,handlePhaseOneClaim,recordReferralSignup,reconcileReferrals} from '../server/referrals.js';
 import {handlePublicNewsletter} from '../server/newsletter-public.js';
 import {pickupWindow} from '../server/cajita-pricing.js';
 import {cajitaPrice,handleCajita,handleStripeWebhook} from '../server/cajita.js';
@@ -393,6 +393,31 @@ test('referral, newsletter acceptance, DOI, email, test payment and coupon settl
   assert.equal(directMessages[0].subject,'Ya formas parte de CiM Studio');
   assert.match(directMessages[0].text,/\/cajita\/\?lang=es#acceso=[a-f0-9]{48}/);
   assert.match(directMessages[0].html,/\/\?mostres=1&amp;lang=es/);
+ }
+ if(!preview){
+  const historical='phase-one@example.test';
+  delete env.REFERRAL_WELCOME_ENABLED;
+  s.forms.sqlite.exec('DELETE FROM form_rate_limits');
+  assert.equal((await signupDirect({email:historical})).status,202);
+  s.forms.sqlite.exec('DELETE FROM form_rate_limits');
+  assert.equal((await handleReferralLink(post(origin,'/api/referrals/link',{
+   email:historical,token:token('referral'),purpose:'dashboard',
+  }),env)).status,202);
+  const historicalAccess=mail.find(m=>m.to.includes(historical)).text.match(/#acceso=([a-f0-9]{48})/)[1];
+  const claim=(key=historicalAccess)=>handlePhaseOneClaim(new Request(origin+'/api/referrals/claim',{
+   method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1','X-Referral-Access':key},
+  }),env);
+  assert.equal((await claim()).status,503);
+  Object.assign(env,{REFERRAL_PHASE_ONE_CLAIMS_ENABLED:'true',
+   REFERRAL_PHASE_ONE_START:new Date(Date.now()-60000).toISOString(),
+   REFERRAL_WELCOME_START:new Date().toISOString()});
+  assert.equal((await claim('a'.repeat(48))).status,403);
+  assert.equal((await claim()).status,409);
+  confirmed.add(historical);
+  assert.deepEqual((await Promise.all([claim(),claim()])).map(result=>result.status),[200,200]);
+  const historicalPanel=await (await dashboard(historicalAccess)).json();
+  assert.deepEqual(historicalPanel.couponValues,[700]);
+  assert.equal(mail.filter(m=>m.to.includes(historical)).length,1);
  }
  for(const quantity of [2,3]){
   s.forms.sqlite.exec('DELETE FROM form_rate_limits');

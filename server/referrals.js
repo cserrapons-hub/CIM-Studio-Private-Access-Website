@@ -1,3 +1,4 @@
+import {verifyConsentEvidence} from './getresponse-controlled.js';
 import {json,readJson,hash,Rejection} from './forms.js';
 import {readGetResponse,verifyNewsletter} from './getresponse-newsletter.js';
 import {ORIGIN,CAMPAIGN,referralTest} from './referral-environment.js';
@@ -92,6 +93,52 @@ async function verifiedSubscriber(env,item){
   Date.parse(contact.createdOn)>=Math.floor(Date.parse(item.accepted_at)/1000)*1000-60000&&
   Array.isArray(contact.customFieldValues)&&contact.customFieldValues.some(field=>
    field.customFieldId===env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID&&Array.isArray(field.value)&&(field.value.includes('profesional')||(!item.owner_hash&&field.value.includes('particular'))));
+}
+
+function phaseOneWindow(env){
+ if(env.REFERRAL_PHASE_ONE_CLAIMS_ENABLED!=='true')return null;
+ const from=Date.parse(env.REFERRAL_PHASE_ONE_START), until=Date.parse(env.REFERRAL_WELCOME_START);
+ if(!Number.isFinite(from)||!Number.isFinite(until)||from>=until||until>Date.now())return null;
+ return [new Date(from).toISOString(),new Date(until).toISOString()];
+}
+
+export async function handlePhaseOneClaim(request,env){
+ try{
+  const window=phaseOneWindow(env),preview=referralTest(env),origin=preview?.origin??ORIGIN;
+  if(!window||!referralAutomationReady(env))return json({error:'unavailable'},503);
+  checkOrigin(request,origin);
+  const owner=await ownerForToken(env,request.headers.get('X-Referral-Access'));
+  await throttle(request,env,'phase-one-claim');
+  const db=database(env), address=await referralOwnerEmail(env,owner);
+  if(!address||(preview&&!preview.emails.has(address)))throw new Rejection('invalid',403);
+  const existing=await db.prepare("SELECT 1 FROM referral_coupons WHERE owner_hash=? AND kind='referred'").bind(owner).first();
+  if(existing)return json({ok:true});
+  const subject=await hash(env.AUDIT_HASH_SECRET,'newsletter-consent:'+address);
+  const evidence=await db.prepare(
+   'SELECT c.*,r.accepted_at AS receipt_at,r.contract_version,r.evidence_mac AS receipt_mac '+
+   'FROM newsletter_consent_requests c JOIN newsletter_http_receipts r USING(request_id) '+
+   'WHERE c.subject_hash=? AND c.accepted_at>=? AND c.accepted_at<? ORDER BY c.accepted_at DESC LIMIT 1'
+  ).bind(subject,...window).first();
+  if(!evidence||!await verifyConsentEvidence(evidence,env.AUDIT_HASH_SECRET)||
+   await hash(env.AUDIT_HASH_SECRET,'newsletter-http-v1:'+JSON.stringify([evidence.request_id,evidence.receipt_at,evidence.contract_version]))!==evidence.receipt_mac)
+   return json({error:'ineligible'},409);
+  await verifyNewsletter(env.GETRESPONSE_API_KEY,env.GETRESPONSE_CAMPAIGN_ID,fetch,preview?.campaignName);
+  const cipher=await encrypt(env,address,owner);
+  if(!await verifiedSubscriber(env,{subject_hash:owner,email_cipher:cipher,accepted_at:evidence.receipt_at}))
+   return json({error:'ineligible'},409);
+  const at=now();
+  await db.batch([
+   db.prepare("INSERT OR IGNORE INTO referral_signups(subject_hash,email_cipher,request_id,status,created_at,confirmed_at) VALUES(?,?,?,'confirmed',?,?)")
+    .bind(owner,cipher,evidence.request_id,evidence.accepted_at,at),
+   db.prepare("INSERT OR IGNORE INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents) "+
+    "SELECT ?,subject_hash,subject_hash,'referred',?,? FROM referral_signups WHERE subject_hash=? AND status='confirmed'")
+    .bind(random(16),at,COUPON_CENTS,owner)
+  ]);
+  const granted=await db.prepare("SELECT 1 FROM referral_coupons WHERE owner_hash=? AND kind='referred'").bind(owner).first();
+  return granted?json({ok:true}):json({error:'pending'},409);
+ }catch(e){
+  return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503);
+ }
 }
 
 export async function reconcileReferrals(env){
@@ -222,7 +269,7 @@ export async function handleReferralDashboard(request,env){
    'COUNT(redeemed_at) AS usedCoupons FROM referral_coupons c WHERE owner_hash=?').bind(owner).first();
   const {results}=await db.prepare('SELECT c.value_cents FROM referral_coupons c WHERE c.owner_hash=? AND '+availableCoupon+
    ' ORDER BY c.value_cents DESC,c.coupon_id').bind(owner).all();
-  return json({ok:true,url:origin+'/recomienda/?r='+row.code,...counts,...coupons,couponValues:results.map(c=>c.value_cents)});
+  return json({ok:true,url:origin+'/recomienda/?r='+row.code,...counts,...coupons,couponValues:results.map(c=>c.value_cents),...(phaseOneWindow(env)?{phaseOneClaim:true}:{})});
  }catch(e){return json({error:e instanceof Rejection?e.code:'unavailable'},e instanceof Rejection?e.status:503);}
 }
 export async function recordDirectSignup(env,address,requestId){
