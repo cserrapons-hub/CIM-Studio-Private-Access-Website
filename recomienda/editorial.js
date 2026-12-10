@@ -6,6 +6,16 @@ if(inviteView)document.addEventListener('DOMContentLoaded',()=>document.getEleme
 document.documentElement.classList.toggle('referral-private', !inviteView && /^[a-f0-9]{48}$/.test(privateCredential || ''));
 
 document.addEventListener('DOMContentLoaded', () => {
+  for (const photo of document.querySelectorAll('.product-visual img[data-alt-ca]')) {
+    const spanish = photo.alt;
+    function updatePhotoAlt() {
+      const lang = document.documentElement.lang;
+      photo.alt = lang === 'ca' ? photo.dataset.altCa : lang === 'en' ? photo.dataset.altEn : spanish;
+    }
+    updatePhotoAlt();
+    window.addEventListener('cim:locale', updatePhotoAlt);
+  }
+
   if (document.documentElement.classList.contains('referral-invite')) return;
 
   const offerButton = document.getElementById('product-cta');

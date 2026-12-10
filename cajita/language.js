@@ -7,10 +7,6 @@ const checkoutTranslations = {
     "Recomanacions",
     "Referrals"
   ],
-  "Las dos imágenes de detalle son ilustraciones provisionales generadas con IA.": [
-    "Les dues imatges de detall són il·lustracions provisionals generades amb IA.",
-    "The two detail images are provisional AI-generated illustrations."
-  ],
   "Un regalo con alma": [
     "Un regal amb ànima",
     "A gift with soul"
@@ -305,6 +301,16 @@ function translateCheckout(root) {
   if (translated !== value) node.nodeValue = node.nodeValue.replace(value,translated);
  }
 }
+  for (const photo of document.querySelectorAll('.cajita-photos img[data-alt-ca]')) {
+    const spanish = photo.alt;
+    function updatePhotoAlt() {
+      const lang = document.documentElement.lang;
+      photo.alt = lang === 'ca' ? photo.dataset.altCa : lang === 'en' ? photo.dataset.altEn : spanish;
+    }
+    updatePhotoAlt();
+    window.addEventListener('cim:locale', updatePhotoAlt);
+  }
+
 function updateCheckoutLanguage() {
  translateCheckout(document);
  const title = document.querySelector('#cajita-title [lang="'+document.documentElement.lang+'"]');

@@ -26,7 +26,6 @@
 .story-pair .story-wool{object-position:49% 53%;transform:scale(1.45);transform-origin:49% 52%}
 .story-pair .story-serra{object-position:52% 56%}
 #condiciones{border-top:1px solid var(--line);padding-top:2rem}
-.cajita-layout .cajita-photo-note{font-size:11px;color:var(--muted);margin:.55rem 0 0}
 @media(max-width:720px){
  .cajita-hero{grid-template-columns:1fr;gap:0}
  .cajita-buy{grid-row:1;margin-bottom:24px}

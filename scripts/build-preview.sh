@@ -24,12 +24,12 @@ cp controlled/registrations/index.html controlled/registrations/test.css control
 mkdir -p public/recomienda public/cajita public/baja
 cp baja/index.html baja/confirm.js public/baja/
 cp recomienda/index.html recomienda/recomienda.css recomienda/recomienda.js public/recomienda/
-cp recomienda/editorial.css recomienda/editorial.js recomienda/caja-regalo.webp public/recomienda/
+cp recomienda/editorial.css recomienda/editorial.js recomienda/set-tallat-caja.webp public/recomienda/
 mkdir -p public/recomienda/confirmacion
 cp recomienda/confirmacion/index.html public/recomienda/confirmacion/
 cp recomienda/confirmation.js public/recomienda/
 cp cajita/language.js public/cajita/
-cp cajita/index.html cajita/checkout.js cajita/cajita.css cajita/lana-mallorca.webp cajita/serra-tramuntana.webp public/cajita/
+cp cajita/index.html cajita/checkout.js cajita/cajita.css cajita/set-tallat-01.webp cajita/set-tallat-02.webp cajita/set-tallat-03.webp cajita/lana-mallorca.webp cajita/serra-tramuntana.webp public/cajita/
 mkdir -p public/cajita/confirmacion
 cp cajita/confirmacion/index.html cajita/confirmacion/status.js public/cajita/confirmacion/
 node scripts/prepare-legal.mjs
