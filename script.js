@@ -113,6 +113,9 @@ document.querySelectorAll('.primary').forEach(button=>{
  button.addEventListener('blur',clear);
 });
 document.getElementById('year').textContent=new Date().getFullYear();setLanguage(document.documentElement.lang);
-if(new URLSearchParams(location.search).get('mostres')==='1'){
+const directForm=new URLSearchParams(location.search);
+if(directForm.get('mostres')==='1'){
  document.querySelector('[data-open="samples-dialog"]').click();
+}else if(directForm.get('subscripcio')==='1'){
+ document.querySelector('[data-open="subscribe-dialog"]').click();
 }
