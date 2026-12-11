@@ -28,7 +28,8 @@ export async function sendCajitaOrderEmails(env,order,session,{kind:only,orderUr
   buyer.tax_ids?.[0]?.value&&`NIF: ${buyer.tax_ids[0].value}`,
   billing&&billing!==deliveryAddress&&`Dirección de facturación: ${billing}`,
   `Producto: ${order.quantity??1} × ${cajitaProductName(order.language)} — ${money(order.subtotal+discount)}`,
-  `Descuento (${order.coupon_count} ${order.coupon_count===1?'cupón':'cupones'}): ${money(discount)}`,
+  order.historical_contact_id?`Descuento: ${money(discount)}`:
+   `Descuento (${order.coupon_count} ${order.coupon_count===1?'cupón':'cupones'}): ${money(discount)}`,
   `Transporte: ${money(order.shipping)}`,
   `Total pagado (IVA incluido): ${money(total)}`,
   `Entrega: ${delivery}`,

@@ -1,3 +1,4 @@
+import {provisionHistoricalOffers} from '../../../server/cajita-historical-provision.js';
 import {drainCajitaRefunds} from '../../../server/cajita-refunds.js';
 import {ORIGIN} from '../../../server/referral-environment.js';
 import {drainCajitaOrders,productionSyncEnabled} from '../../../server/cajita-production.js';
@@ -14,6 +15,10 @@ export async function onRequest({request,env}){
  try{
   const orders=await drainCajitaOrders(env);
   await drainCajitaRefunds(env);
+  await provisionHistoricalOffers(env).catch(error=>{
+   const reason=['historical manifest','historical contact','historical inactive','historical eligibility'].includes(error?.message)?error.message:error?.name==='NewsletterVerificationError'?'GetResponse '+error.providerStatus:'unavailable';
+   console.warn('historical provisioning:',reason);
+  });
   return Response.json(orders,{headers:{'Cache-Control':'no-store'}});
  }
  catch{return new Response(null,{status:503});}

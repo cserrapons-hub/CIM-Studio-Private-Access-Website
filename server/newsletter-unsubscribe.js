@@ -30,7 +30,7 @@ async function lookupContacts(env,address,fetcher){
  return contacts.filter(row=>row.email.trim().toLowerCase()===address&&row.campaign.campaignId===campaign);
 }
 
-async function activeContact(env,address,fetcher){
+export async function activeContact(env,address,fetcher=fetch){
  const matches=await lookupContacts(env,address,fetcher),[match]=matches;
  if(matches.length!==1||!/^[a-zA-Z0-9_-]{1,120}$/.test(match.contactId||''))return null;
  const contact=await readGetResponse(fetcher,env.GETRESPONSE_API_KEY,'/contacts/'+encodeURIComponent(match.contactId),'contacts');

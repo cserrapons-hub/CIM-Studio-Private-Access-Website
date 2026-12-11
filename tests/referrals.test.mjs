@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
-import {handleReferralLink,handleReferralDashboard,handlePhaseOneClaim,recordReferralSignup,reconcileReferrals} from '../server/referrals.js';
+import {handleReferralLink,handleReferralDashboard,handlePhaseOneClaim,recordDirectSignup,recordReferralSignup,reconcileReferrals} from '../server/referrals.js';
+import {hash} from '../server/forms.js';
 import {handlePublicNewsletter} from '../server/newsletter-public.js';
 import {pickupWindow} from '../server/cajita-pricing.js';
 import {cajitaPrice,handleCajita,handleStripeWebhook} from '../server/cajita.js';
@@ -24,6 +25,32 @@ test('referral landing includes its forms and dashboard without an unavailable v
 test('the personal invitation sends only code attribution',()=>{assert.match(client,/referralCode/);assert.doesNotMatch(client,/referrerEmail/);assert.match(client,/\/api\/subscribe/);assert.match(client,/\/api\/referrals\/link/);assert.match(client,/\/api\/referrals\/dashboard/)});
 test('D1 schema separates pending signups and unused coupons',()=>{assert.match(migration,/referral_signups/);assert.match(migration,/referral_coupons/);assert.match(migration,/redeemed_at/);assert.match(migration,/UNIQUE\(source_subject_hash,kind\)/)});
 test('disabled referral service fails closed',async()=>{const req=new Request('https://cimstudio.es/api/referrals/link',{method:'POST'});const result=await handleReferralLink(req,{});assert.equal(result.status,503);const dashboard=await handleReferralDashboard(new Request('https://cimstudio.es/api/referrals/dashboard'),{});assert.equal(dashboard.status,503);await recordReferralSignup({}, {email:'person@example.com',referralCode:'a'.repeat(24),requestId:'test'})});
+
+test('historical members cannot enter referrals again or open the private referrals panel',async t=>{
+ const s=await fixture();
+ t.after(()=>s.close());
+ const db=s.forms.sqlite;
+ db.exec(migration);
+ db.exec('CREATE TABLE cajita_historical_members(owner_hash TEXT PRIMARY KEY, contact_id TEXT UNIQUE NOT NULL)');
+ const origin='https://cimstudio.es',address='historical@example.test',access='a'.repeat(48),code='b'.repeat(24);
+ const env=Object.assign(s.env,{REFERRALS_ENABLED:'true',REFERRALS_AUTOMATION_ENABLED:'true',
+  REFERRAL_WELCOME_ENABLED:'true',REFERRAL_WELCOME_START:'2000-01-01T00:00:00Z',
+  REFERRAL_PHASE_ONE_CLAIMS_ENABLED:'true',CAJITA_HISTORICAL_MEMBERS_ENABLED:'true',
+  NEWSLETTER_ORIGIN:origin,GETRESPONSE_CAMPAIGN_ID:'PL6jh'});
+ const owner=await hash(env.AUDIT_HASH_SECRET,'referral-v1:owner:'+address);
+ const token=await hash(env.AUDIT_HASH_SECRET,'referral-v1:token:'+access);
+ db.prepare('INSERT INTO cajita_historical_members VALUES(?,?)').run(owner,'historical-contact');
+ db.prepare('INSERT INTO referral_owners VALUES(?,?,?,?)').run(owner,code,'existing',new Date().toISOString());
+ db.prepare('INSERT INTO referral_access VALUES(?,?,?,?)').run(token,owner,Date.now()+60000,new Date().toISOString());
+ await recordDirectSignup(env,address,'new-opt-in');
+ await recordReferralSignup(env,{email:'new@example.test',referralCode:code,requestId:'referred-by-historical'});
+ assert.equal(db.prepare('SELECT count(*) AS total FROM referral_signups').get().total,0);
+ const response=await handleReferralDashboard(new Request(origin+'/api/referrals/dashboard',{headers:{'X-Referral-Access':access}}),env);
+ assert.equal(response.status,403);
+ const claim=await handlePhaseOneClaim(new Request(origin+'/api/referrals/claim',{method:'POST'}),env);
+ assert.equal(claim.status,503);
+ assert.equal(db.prepare('SELECT count(*) AS total FROM referral_owners').get().total,1);
+});
 
 for(const preview of [false,true]){
 test('referral, newsletter acceptance, DOI, email, test payment and coupon settlement ('+(preview?'private preview':'canonical signup')+')',async t=>{

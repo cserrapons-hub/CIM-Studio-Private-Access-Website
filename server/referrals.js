@@ -17,6 +17,9 @@ const digest=(env,kind,v)=>hash(env.AUDIT_HASH_SECRET,'referral-v1:'+kind+':'+v)
 const now=()=>new Date().toISOString();
 const ACCESS_LIFETIME_MS=7*86400000;
 const database=env=>env.FORMS_DB;
+const historicalMembershipEnabled=env=>env.CAJITA_HISTORICAL_MEMBERS_ENABLED==='true';
+const historicalMember=async(env,owner)=>historicalMembershipEnabled(env)&&Boolean(await database(env)
+ .prepare('SELECT 1 FROM cajita_historical_members WHERE owner_hash=?').bind(owner).first());
 function referralWelcomeStart(env,preview){
  if(!preview&&env.REFERRAL_WELCOME_ENABLED!=='true')return null;
  const timestamp=Date.parse(env.REFERRAL_WELCOME_START);
@@ -33,7 +36,7 @@ export async function referralOwnerEmail(env,owner){
  const row=await database(env).prepare('SELECT email_cipher FROM referral_owners WHERE owner_hash=?').bind(owner).first();
  return row ? decrypt(env,row.email_cipher,owner) : null;
 }
-async function mail(env,to,subject,text){
+export async function sendReferralAccessMail(env,to,subject,text){
  const response=await fetch('https://api.resend.com/emails',{
   method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},
   body:JSON.stringify({from:env.MAIL_FROM,to:[to],subject,text}),signal:AbortSignal.timeout(12000)
@@ -55,6 +58,7 @@ export async function handleReferralLink(request,env){
   await throttle(request,env,'link');
   await challenge(request,env,data.token,'referral');
   const normalized=email(data.email),owner=await digest(env,'owner',normalized),db=database(env);
+  if(await historicalMember(env,owner))return json({ok:true,message:'Si la dirección es válida, recibirás un enlace por correo.'},202);
   let row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first();
   if(!row){
    await db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)').bind(owner,random(12),await encrypt(env,normalized,owner),now()).run();
@@ -63,11 +67,11 @@ export async function handleReferralLink(request,env){
   if(purpose==='dashboard'){
    const token=random(24),tokenHash=await digest(env,'token',token);
    await db.prepare('INSERT INTO referral_access(token_hash,owner_hash,expires_at,created_at) VALUES(?,?,?,?)').bind(tokenHash,owner,Date.now()+ACCESS_LIFETIME_MS,now()).run();
-   await mail(env,normalized,'Tu acceso privado a las recomendaciones de CIM Studio',
+   await sendReferralAccessMail(env,normalized,'Tu acceso privado a las recomendaciones de CIM Studio',
     'Consulta tus recomendaciones y descuentos desde este enlace privado:\n\n'+origin+'/recomienda/#acceso='+token+'\n\nSi no lo has solicitado, ignora este mensaje.');
   }else{
    const link=origin+'/recomienda/?r='+row.code;
-   await mail(env,normalized,'Tu enlace personal para recomendar CIM Studio',
+   await sendReferralAccessMail(env,normalized,'Tu enlace personal para recomendar CIM Studio',
     'Gracias por ayudar a dar a conocer CIM Studio.\n\nAqui tienes tu enlace personal:\n\n'+link+'\n\nCompartelo con interioristas, arquitectos o profesionales del sector.\nAsí ambos podréis disfrutar de vuestro descuento de '+COUPON_CENTS/100+' € en la compra del set de dos tazas de cortado.');
   }
   return json({ok:true,message:'Si la dirección es válida, recibirás un enlace por correo.'},202);
@@ -97,7 +101,7 @@ async function verifiedSubscriber(env,item){
 }
 
 function phaseOneWindow(env){
- if(env.REFERRAL_PHASE_ONE_CLAIMS_ENABLED!=='true')return null;
+ if(historicalMembershipEnabled(env)||env.REFERRAL_PHASE_ONE_CLAIMS_ENABLED!=='true')return null;
  const from=Date.parse(env.REFERRAL_PHASE_ONE_START), until=Date.parse(env.REFERRAL_WELCOME_START);
  if(!Number.isFinite(from)||!Number.isFinite(until)||from>=until||until>Date.now())return null;
  return [new Date(from).toISOString(),new Date(until).toISOString()];
@@ -149,10 +153,13 @@ export async function reconcileReferrals(env){
  await verifyNewsletter(env.GETRESPONSE_API_KEY,env.GETRESPONSE_CAMPAIGN_ID,fetch,preview?.campaignName);
  const db=database(env),timestamp=Date.now();
  const welcomeStart=referralWelcomeStart(env,preview);
+ const excludeHistorical=(owner)=>historicalMembershipEnabled(env)?
+  ` AND NOT EXISTS(SELECT 1 FROM cajita_historical_members hm WHERE hm.owner_hash=${owner})`:'';
  const pending=(await db.prepare(
   "SELECT s.*,r.accepted_at FROM referral_signups s JOIN newsletter_http_receipts r USING(request_id) "+
   "LEFT JOIN referral_poll p USING(subject_hash) WHERE s.status='pending' AND COALESCE(p.next_at,0)<=? "+
-  "AND (s.owner_hash IS NOT NULL OR ?=1 OR s.created_at>=?) ORDER BY COALESCE(p.next_at,0),s.created_at LIMIT 10"
+  "AND (s.owner_hash IS NOT NULL OR ?=1 OR s.created_at>=?)"+excludeHistorical('s.subject_hash')+
+  ' ORDER BY COALESCE(p.next_at,0),s.created_at LIMIT 10'
  ).bind(timestamp,Number(Boolean(preview)),welcomeStart).all()).results;
  for(const item of pending){
   const claim=await db.prepare(
@@ -166,9 +173,10 @@ export async function reconcileReferrals(env){
    continue;
   }
   const at=now();
+  const referrer=item.owner_hash&&!await historicalMember(env,item.owner_hash)?item.owner_hash:null;
   await db.batch([
    db.prepare("UPDATE referral_signups SET status='confirmed',confirmed_at=? WHERE subject_hash=? AND status='pending'").bind(at,item.subject_hash),
-   ...[[item.owner_hash,'referrer'],[item.subject_hash,'referred']].filter(([owner])=>owner).map(([owner,kind])=>
+   ...[[referrer,'referrer'],[item.subject_hash,'referred']].filter(([owner])=>owner).map(([owner,kind])=>
     db.prepare('INSERT OR IGNORE INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents) '+
      "SELECT ?,?,?,?,?,? WHERE ?='referred' OR (SELECT COUNT(*) FROM referral_coupons WHERE owner_hash=? AND kind='referrer')<?")
      .bind(random(16),owner,item.subject_hash,kind,at,COUPON_CENTS,kind,owner,MAX_REFERRAL_REWARDS)),
@@ -179,6 +187,7 @@ export async function reconcileReferrals(env){
   `WITH missing AS (
     SELECT s.*, ROW_NUMBER() OVER (PARTITION BY s.owner_hash ORDER BY s.confirmed_at,s.subject_hash) AS position
     FROM referral_signups s WHERE s.status='confirmed' AND (s.owner_hash IS NOT NULL OR '${kind}'='referred')
+    ${excludeHistorical('s.subject_hash')}${kind==='referrer'?excludeHistorical('s.owner_hash'):''}
     AND NOT EXISTS(SELECT 1 FROM referral_coupons c WHERE c.source_subject_hash=s.subject_hash AND c.kind=?)
    )
    INSERT OR IGNORE INTO referral_coupons(coupon_id,owner_hash,source_subject_hash,kind,created_at,value_cents)
@@ -195,6 +204,7 @@ export async function reconcileReferrals(env){
   'LEFT JOIN referral_owners o ON o.owner_hash=s.owner_hash LEFT JOIN referral_coupon_delivery d USING(coupon_id) '+
   'LEFT JOIN referral_coupon_notice_members n USING(coupon_id) '+
   'WHERE d.coupon_id IS NULL AND (n.notice_id IS NULL OR n.notice_id=c.coupon_id) '+
+  excludeHistorical('c.owner_hash')+' '+
   (env.NEWSLETTER_AUTO_UNSUBSCRIBE==='true'?'AND c.redeemed_at IS NULL AND NOT EXISTS(SELECT 1 FROM newsletter_unsubscriptions u WHERE u.owner_hash=c.owner_hash AND u.withdrawn_at IS NOT NULL AND u.restored_at IS NULL) ':'')+
   'ORDER BY c.created_at,c.coupon_id LIMIT 10'
  ).bind(COUPON_CENTS,welcomeStart).all()).results;
@@ -268,6 +278,7 @@ export async function handleReferralDashboard(request,env){
   if(new URL(request.url).origin!==origin)throw new Rejection('origin',403);
   const token=request.headers.get('X-Referral-Access')??request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{48})$/)?.[1];
   const owner=await ownerForToken(env,token),db=database(env);
+  if(await historicalMember(env,owner))throw new Rejection('invalid',403);
   const row=await db.prepare('SELECT code FROM referral_owners WHERE owner_hash=?').bind(owner).first();
   if(!row)throw new Rejection('invalid',403);
   const counts=await db.prepare("SELECT COUNT(CASE WHEN status='confirmed' THEN 1 END) AS confirmed,COUNT(CASE WHEN status='pending' THEN 1 END) AS pending FROM referral_signups WHERE owner_hash=?").bind(owner).first();
@@ -285,6 +296,7 @@ export async function recordDirectSignup(env,address,requestId){
  if(!preview&&(!start||now()<start))return;
  if(preview&&!preview.emails.has(normalized))return;
  const subject=await digest(env,'owner',normalized);
+ if(await historicalMember(env,subject))return;
  const cipher=await encrypt(env,normalized,subject);
  await database(env).prepare("INSERT INTO referral_signups(subject_hash,email_cipher,request_id,status,created_at) VALUES(?,?,?,'pending',?) ON CONFLICT(subject_hash) DO NOTHING")
   .bind(subject,cipher,requestId,now()).run();
@@ -300,7 +312,7 @@ export async function recordReferralSignup(env,{email:address,referralCode,refer
   :{owner_hash:await digest(env,'owner',email(referrerEmail))};
  if(!owner)return;
  const subject=await digest(env,'owner',email(address));
- if(subject===owner.owner_hash)return;
+ if(subject===owner.owner_hash||await historicalMember(env,subject)||await historicalMember(env,owner.owner_hash))return;
  if(!viaLink){
   await db.prepare('INSERT OR IGNORE INTO referral_owners(owner_hash,code,email_cipher,created_at) VALUES(?,?,?,?)')
    .bind(owner.owner_hash,random(12),await encrypt(env,email(referrerEmail),owner.owner_hash),now()).run();
