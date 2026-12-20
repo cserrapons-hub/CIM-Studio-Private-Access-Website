@@ -22,7 +22,7 @@ try{for(const [width,live] of [[1440,false],[1920,true],[768,true],[390,false],[
  }else await page.waitForFunction(()=>window.cimFormSettings);
  await page.locator(`[data-lang=${lang}]`).click();
  for(const id of ['subscribe-dialog','samples-dialog','careers-dialog']){
-  await page.locator(`[data-open=${id}]`).click();await page.waitForFunction(id=>!document.querySelector('#'+id+' [type=submit]').disabled,id);
+  await page.locator(`[data-open=${id}]`).first().click();await page.waitForFunction(id=>!document.querySelector('#'+id+' [type=submit]').disabled,id);
   if(version==='after')assert.equal(await page.title(),titles[lang],'Widget/availability refresh preserves selected title');
   await page.locator('#'+id+' [data-close]').click();
  }

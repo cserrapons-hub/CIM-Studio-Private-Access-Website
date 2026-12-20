@@ -6,5 +6,7 @@ export function subscriberType(value){
 }
 export function segmentationReady(env){
  const id=env.GETRESPONSE_SUBSCRIBER_TYPE_FIELD_ID;
+ const languageId=env.GR_LANGUAGE_FIELD_ID;
+ if(typeof languageId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(languageId)||[id,'njH9fM'].includes(languageId))return false;
  return typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id)&&id!=='njH9fM';
 }

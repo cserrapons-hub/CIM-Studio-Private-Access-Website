@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { posix } from 'node:path';
 
-for (const entry of ['public/recomienda/index.html', 'public/recomienda/confirmacion/index.html', 'public/cajita/index.html']) {
-  const html = await readFile(entry, 'utf8');
-  const references = [...html.matchAll(/\b(?:href|src)="(\/(?!\/)[^"?#]+\.(?:css|js))"/g)];
+for (const entry of ['public/recomienda/index.html', 'public/recomienda/confirmacion/index.html', 'public/cajita/index.html', 'public/cajita/confirmacion/index.html', 'public/baja/index.html']) {
+  let html = await readFile(entry, 'utf8');
+  const references = [...html.matchAll(/\b(?:href|src)="(\/(?!\/)[^"?#]+\.(?:css|js)|\/(?:cajita|recomienda)\/set-tallat-[^"/]+\.webp)"/g)];
   const versions = new Map();
   for (const [, url] of references) {
     if (versions.has(url)) continue;

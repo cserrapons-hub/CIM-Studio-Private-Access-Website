@@ -65,13 +65,13 @@ test('sample newsletter invitation preserves approved copy and ES/EN HTML/plain-
    '¿Aún no estás en nuestra newsletter?',
    'Durante nuestro primer año no vamos a tener tienda online.',
    'Queremos presentar cada nueva pieza de una forma más personal, compartiéndola primero con quienes nos acompañáis desde el principio.',
-   'Para unirte, solo tienes que entrar en cimstudio.es, pulsar «Solicitar acceso» y completar el formulario de suscripción.'
+   'Para unirte, solo tienes que entrar en cimstudio.es, pulsar «Entrar en la lista de correo» y completar el formulario de suscripción.'
   ],
   en:[
    'Haven’t joined our newsletter yet?',
    'During our first year, we won’t have an online shop.',
    'We want to introduce each new piece in a more personal way, sharing it first with those who have been with us from the beginning.',
-   'To join, simply visit cimstudio.es, select “Request access” and complete the subscription form.'
+   'To join, simply visit cimstudio.es, select “Join our mailing list” and complete the subscription form.'
   ]
  };
  for(const lang of ['es','en']){
@@ -112,4 +112,10 @@ test('simple receipt uses one unbordered presentation table for robust email pad
   assert.match(html,/mso-table-lspace:0pt;mso-table-rspace:0pt/);assert.match(html,/<td style="padding:10px;/);
   assert.doesNotMatch(html,/(?:^|[;" ])height:|padding-top:|background:#|margin:0 auto/);
  }
+});
+test('transaction-only sample receipts retain delivery instructions without a newsletter invitation',()=>{
+ const message=sampleReceipt({},'es',false);
+ assert.match(message.text,/Datos correctos/);
+ assert.doesNotMatch(message.text,/newsletter/);
+ assert.doesNotMatch(message.html,/newsletter/);
 });

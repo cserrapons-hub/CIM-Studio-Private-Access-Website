@@ -13,8 +13,10 @@ function sqlite() {
  const directory=mkdtempSync(join(tmpdir(),'cim-outbox-')),path=join(directory,'test.sqlite');
  function query(sql,args=[],script=false){
   const py = 'import sqlite3,json,sys\nc=sqlite3.connect(sys.argv[1]);c.row_factory=sqlite3.Row\np=json.loads(sys.argv[2])\nif p["script"]: c.executescript(p["sql"]); r=[]\nelse: r=c.execute(p["sql"],p["args"]).fetchall()\nc.commit();print(json.dumps({"results":[dict(x) for x in r],"meta":{"changes":c.total_changes}}))';
-  const output=spawnSync('python3',['-c',py,path,JSON.stringify({sql,args,script})],{encoding:'utf8',timeout:10000});
-  if(output.status) throw new Error(output.stderr); return JSON.parse(output.stdout);
+  const output=spawnSync(process.env.PYTHON || 'python3',['-c',py,path,JSON.stringify({sql,args,script})],{encoding:'utf8',timeout:10000});
+  if(output.error) throw output.error;
+  if(output.status !== 0) throw new Error(output.stderr);
+  return JSON.parse(output.stdout);
  }
  query(readFileSync(new URL('../migrations/0004_production_outbox.sql',import.meta.url),'utf8'),[],true);
  return {prepare(sql){return {bind(...args){return {async run(){return query(sql,args)},async first(){return query(sql,args).results[0]},async all(){return query(sql,args)}}}}},close(){rmSync(directory,{recursive:true,force:true})}};

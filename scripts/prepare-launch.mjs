@@ -9,6 +9,8 @@ let html=await readFile('public/index.html','utf8');
 const stylesheet=await readFile('public/styles.css');
 html=versionStylesheet(html,stylesheet);
 html=versionNewsletterScripts(html,{'script.js':await readFile('public/script.js'),'integrations.js':await readFile('public/integrations.js')});
+const languageVersion=createHash('sha256').update(await readFile('public/studio-language.js')).digest('hex').slice(0,12);
+html=html.replace('src="/studio-language.js"','src="/studio-language.js?v='+languageVersion+'"');
 const preferences=await readFile('public/careers/preferences/index.html','utf8');
 await writeFile('public/careers/preferences/index.html',preferences.replace('/styles.css"','/styles.css?v='+createHash('sha256').update(stylesheet).digest('hex').slice(0,12)+'"'));
 if(live){html=html.replace('content="noindex, nofollow, noarchive"','content="index, follow"').replace('</head>','<link rel="canonical" href="https://cimstudio.es/"></head>');}
