@@ -1,7 +1,7 @@
 name: Public form regression
 on:
   pull_request:
-    branches: [design/private-access-v1]
+    branches: [design/private-access-v1, codex/subscription-direct-links]
   workflow_dispatch:
 permissions:
   contents: read
