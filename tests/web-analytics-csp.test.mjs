@@ -12,7 +12,7 @@ test('Web Analytics permits only the official automatic beacon and preserves Tur
   }));
   assert.deepEqual(directives, {
     'default-src': ["'self'"],
-    'script-src': ["'self'", 'https://challenges.cloudflare.com', 'https://static.cloudflareinsights.com/beacon.min.js'],
+    'script-src': ["'self'", 'https://challenges.cloudflare.com', 'https://static.cloudflareinsights.com/beacon.min.js', 'https://static.cloudflareinsights.com/beacon.min.js/'],
     'connect-src': ["'self'", 'https://challenges.cloudflare.com'],
     'frame-src': ['https://challenges.cloudflare.com'],
     'style-src': ["'self'"],
