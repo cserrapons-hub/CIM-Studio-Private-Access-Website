@@ -1,0 +1,49 @@
+/* Only layout and spacing; colours, typography and controls remain shared. */
+.taller-header,.taller-layout,.taller-footer{width:min(92%,1320px);margin-inline:auto}
+.taller-header{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
+.taller-header img{width:128px;height:auto;display:block}
+.taller-languages{position:static;display:flex}
+.taller-layout{padding-bottom:clamp(50px,8vw,100px)}
+.taller-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,7vw,100px);align-items:center;padding:clamp(25px,4vw,60px) 0 clamp(56px,8vw,115px)}
+.taller-hero-image img{width:100%;height:clamp(430px,51vw,690px);object-fit:cover;object-position:center 55%;display:block}
+.taller-hero-copy{max-width:500px}
+.taller-hero-copy p{margin:0 0 28px}
+.taller-intro,.taller-faq{width:min(100%,650px);margin-inline:auto;padding:clamp(48px,8vw,110px) 0}
+.taller-intro p{margin:0 0 16px}
+.taller-sessions,.taller-includes,.taller-reserva,.taller-close{padding:clamp(48px,8vw,110px) 0}
+.taller-sessions>h2{max-width:650px;margin:0 auto 34px;text-align:center}
+.session-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(25px,7vw,100px)}
+.session:nth-child(2){padding-top:clamp(35px,8vw,120px)}
+.session img,.taller-close img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.session-copy{max-width:500px;padding-top:24px}
+.session-copy h3{margin:0 0 16px}
+.session-copy p{margin:0 0 14px}
+.taller-includes{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.taller-includes ul{list-style:none;padding:0;margin:0;max-width:520px}
+.taller-includes li{padding:12px 0;border-bottom:1px solid var(--line)}
+.taller-includes li:first-child{padding-top:0}
+.taller-reserva{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(35px,7vw,100px);scroll-margin-top:24px}
+.taller-reserva h2{margin-bottom:20px}
+.edition-info{margin:24px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 18px;font-size:12px;font-weight:400;border-block:1px solid var(--line);padding:19px 0}
+.edition-info dt{font-weight:500}.edition-info dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.taller-reserva form label:not(.consent){display:block;margin:18px 0 5px}
+.taller-reserva form .primary{margin-top:24px}
+.booking-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:20px 0;margin-top:12px;border-block:1px solid var(--line);font-size:12px}
+.taller-layout details{border-bottom:1px solid var(--line)}
+.taller-layout summary{cursor:pointer;padding:15px 20px 15px 0;font-weight:400;line-height:1.75}
+.taller-layout details p{padding:0 0 15px;margin:0}
+.details-text{white-space:pre-line;overflow-wrap:anywhere}
+.taller-close{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(30px,8vw,110px);align-items:center}
+.taller-close h2{max-width:500px}.taller-footer{margin-inline:auto}
+@media(max-width:760px){
+ .taller-header{padding:20px 0}.taller-header img{width:100px}
+ .taller-hero,.session-grid,.taller-includes,.taller-reserva,.taller-close{grid-template-columns:1fr;gap:28px}
+ .taller-hero{padding-top:12px}.taller-hero-image img{height:min(105vw,480px)}
+ .taller-hero-copy{grid-row:1;padding-top:15px}.taller-hero-image{grid-row:2}
+ .taller-hero h1{margin-bottom:20px}
+ .session:nth-child(2){padding-top:12px}.session-copy{padding-top:20px}
+ .taller-sessions>h2{text-align:left;margin-bottom:25px}
+ .taller-includes h2,.taller-reserva h2{margin-bottom:0}
+ .taller-form-wrap:has(form[hidden]):has(.status:empty){display:none}
+}
+@media(max-width:360px){.edition-info{grid-template-columns:1fr}.edition-info dd{text-align:left;margin-bottom:5px}}

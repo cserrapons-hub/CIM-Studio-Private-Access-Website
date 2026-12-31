@@ -1,0 +1,15 @@
+# All production features remain off until explicit approval. This is not a secret file.
+TALLER_BOOKINGS_ENABLED=false
+TALLER_BOOKINGS_VERIFIED=false
+TALLER_ADMIN_ENABLED=false
+TALLER_MAIL_ENABLED=false
+TALLER_TEST_MODE=false
+# Dedicated D1 bindings configured in Cloudflare: TALLER_DB / TALLER_TEST_DB.
+# TALLER_TEST_ORIGIN= (exact protected preview origin)
+# TALLER_TURNSTILE_SITE_KEY=
+# TALLER_TURNSTILE_SECRET_KEY= (secret manager)
+# TALLER_DATA_KEY= (32 random bytes, base64, secret manager; distinct from other forms)
+# TALLER_ADMIN_TOKEN= (long random secret, secret manager)
+# AUDIT_HASH_SECRET= (existing secret manager)
+# RESEND_API_KEY and MAIL_FROM are existing server-side provider configuration.
+# No Stripe credentials or payment URLs are needed for workshops at this stage.
