@@ -32,6 +32,11 @@ cp cajita/language.js public/cajita/
 cp cajita/index.html cajita/checkout.js cajita/cajita.css cajita/set-tallat-01.webp cajita/set-tallat-02.webp cajita/set-tallat-03.webp cajita/lana-mallorca.webp cajita/serra-tramuntana.webp public/cajita/
 mkdir -p public/cajita/confirmacion
 cp cajita/confirmacion/index.html cajita/confirmacion/status.js public/cajita/confirmacion/
+mkdir -p public/taller
+cp taller/index.html taller/taller.css taller/taller.js public/taller/
+cp cajita/sandbox-taza-en-mano.webp public/taller/forma.webp
+cp cajita/set-tallat-03.webp public/taller/esmalte.webp
+cp cajita/set-tallat-02.webp public/taller/pieza.webp
 node scripts/prepare-legal.mjs
 node scripts/prepare-launch.mjs
 node scripts/build-subscription-welcome.mjs

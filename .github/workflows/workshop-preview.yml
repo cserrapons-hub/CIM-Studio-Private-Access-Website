@@ -1,0 +1,39 @@
+name: Taller preview regression
+on:
+  pull_request:
+    branches: [production]
+    paths:
+      - 'taller/**'
+      - 'server/workshop*.js'
+      - 'functions/api/taller/**'
+      - 'migrations/taller/**'
+      - 'workers/workshop-mail.js'
+      - 'tests/workshop.test.mjs'
+      - 'scripts/test-workshop-browser.mjs'
+      - 'scripts/build-preview.sh'
+      - 'scripts/version-referral-assets.mjs'
+      - '.github/workflows/workshop-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cim-workshop-tools" --no-audit --no-fund --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/cim-workshop-tools/node_modules/.bin/playwright" install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/cim-workshop-tools/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Build preview
+        run: sh scripts/build-preview.sh
+      - name: Unit and server regression
+        run: npm test
+      - name: Workshop and public form browser regression
+        run: |
+          node scripts/test-workshop-browser.mjs
+          node scripts/test-public-forms.mjs
